@@ -245,21 +245,10 @@ function fallbackChat(question: string): string {
   return "أهلًا بيك في نادي ثلاثة أرباع مثقف! أقدر أساعدك في ترتيب أفكار القراءة والنقاش، بس مفتاح الذكاء الاصطناعي مش متضبط حاليًا. جرّب تاني بعد إعداد GEMINI_API_KEY.";
 }
 
-const bookCategories = new Set([
-  "رواية",
-  "طب",
-  "هندسة",
-  "فلسفة",
-  "تاريخ",
-  "علم نفس",
-  "علوم",
-  "أخرى",
-]);
-
 function isBookAdditionRequest(question: string): boolean {
   return /كتاب/u.test(question) &&
     /أضف|أضيف|اضيف|اضف|تضيف|ضيف|ضيفوا|إضافة|اضافة|سجل|سجّل|أدرج|ادخل|أضِف/u.test(question) &&
-    !/(?:لا|مش|ما)\s*(?:عايز|أريد|اريد|محتاج).{0,20}(?:إضافة|اضافة|أضيف|اضيف|أضف|اضف)|لا\s+(?:تضف|تضيف|أضف|تسجل|تسجّل|تدرج)/u.test(question);
+    !/(?:لا|ما|مش)\s*(?:عايز|أريد|اريد|محتاج).{0,20}(?:إضافة|اضافة|أضيف|اضيف|أضف|اضف)|(?:لا|ما)\s*(?:تضف|تضيف|تضيفوا|أضف|اضف|تسجل|تسجّل|تدرج)/u.test(question);
 }
 
 function normalizeBookText(value: string): string {
@@ -270,51 +259,99 @@ function normalizeBookText(value: string): string {
     .trim();
 }
 
-function sanitizeSuggestedBookAction(value: unknown, question: string) {
-  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
-  const action = value as JsonRecord;
-  if (action.type !== "add_book" || !action.book || typeof action.book !== "object" ||
-    Array.isArray(action.book)) return null;
+function getExplicitBookQuery(value: unknown, question: string): string | null {
+  if (typeof value !== "string") return null;
+  const query = value.trim().replace(/^["'«「]|["'»」]$/gu, "").trim();
+  if (!query || query.length > 200 ||
+    !normalizeBookText(question).includes(normalizeBookText(query))) return null;
+  return query;
+}
 
-  const book = action.book as JsonRecord;
-  if (typeof book.title !== "string") return null;
-  const title = book.title.trim();
-  if (!title || title.length > 200 ||
-    !normalizeBookText(question).includes(normalizeBookText(title))) return null;
+function mapGoogleBookCategory(categories: unknown): string {
+  const values = Array.isArray(categories)
+    ? categories.filter((value): value is string => typeof value === "string")
+    : [];
+  const normalized = values.join(" ").toLowerCase();
+  if (/fiction|novel|رواية/u.test(normalized)) return "رواية";
+  if (/medical|medicine|طب/u.test(normalized)) return "طب";
+  if (/engineering|هندسة/u.test(normalized)) return "هندسة";
+  if (/philosophy|فلسفة/u.test(normalized)) return "فلسفة";
+  if (/history|تاريخ/u.test(normalized)) return "تاريخ";
+  if (/psychology|علم نفس/u.test(normalized)) return "علم نفس";
+  if (/science|علوم/u.test(normalized)) return "علوم";
+  return "أخرى";
+}
 
-  const author = typeof book.author === "string" ? book.author.trim() : "";
-  const confirmedAuthor = author && normalizeBookText(question).includes(normalizeBookText(author))
-    ? author.slice(0, 160)
+function getHighQualityGoogleBookCover(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  try {
+    const url = new URL(value);
+    if (!["http:", "https:"].includes(url.protocol)) return null;
+    url.protocol = "https:";
+    url.searchParams.delete("zoom");
+    url.searchParams.delete("edge");
+    url.searchParams.set("zoom", "0");
+    return url.toString();
+  } catch {
+    return null;
+  }
+}
+
+async function searchGoogleBooks(bookQuery: string) {
+  const url = `https://www.googleapis.com/books/v1/volumes?q=${encodeURIComponent(bookQuery)}&maxResults=1&langRestrict=ar`;
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), 8_000);
+  let response: Response;
+  try {
+    response = await fetch(url, { signal: controller.signal });
+  } catch (error) {
+    if (controller.signal.aborted) {
+      throw new RequestError("استغرق البحث في Google Books وقتًا أطول من المتوقع؛ حاول مرة أخرى.", 504);
+    }
+    console.error("Google Books search failed:", error);
+    throw new RequestError("تعذر الاتصال بخدمة البحث عن الكتب؛ حاول مرة أخرى.", 502);
+  } finally {
+    clearTimeout(timeoutId);
+  }
+  if (!response.ok) {
+    console.error("Google Books search returned HTTP", response.status);
+    throw new RequestError("تعذر البحث عن الكتاب حاليًا؛ حاول مرة أخرى.", 502);
+  }
+
+  let result: unknown;
+  try {
+    result = await response.json();
+  } catch (error) {
+    console.error("Google Books search returned invalid JSON:", error);
+    throw new RequestError("وصل رد غير صالح من خدمة البحث عن الكتب؛ حاول مرة أخرى.", 502);
+  }
+  if (!result || typeof result !== "object" || Array.isArray(result)) return null;
+  const items = (result as JsonRecord).items;
+  if (!Array.isArray(items) || !items.length || !items[0] ||
+    typeof items[0] !== "object" || Array.isArray(items[0])) return null;
+  const volumeInfo = (items[0] as JsonRecord).volumeInfo;
+  if (!volumeInfo || typeof volumeInfo !== "object" || Array.isArray(volumeInfo)) return null;
+
+  const info = volumeInfo as JsonRecord;
+  const title = typeof info.title === "string" ? info.title.trim() : "";
+  if (!title || title.length > 200) return null;
+  const authors = Array.isArray(info.authors)
+    ? info.authors.filter((author): author is string => typeof author === "string")
+    : [];
+  const pageCount = Number.isInteger(info.pageCount) && Number(info.pageCount) > 0
+    ? Number(info.pageCount)
     : null;
-  const category = typeof book.category === "string" && bookCategories.has(book.category)
-    ? book.category
-    : "أخرى";
-  const pagesMatch = normalizeBookText(question).match(
-    /(?:عدد الصفحات|عدد صفحات|صفحة|صفحات|pages|page)\s*(?:هو|هي|:)?\s*(\d{1,5})|(\d{1,5})\s*(?:صفحة|صفحات|pages|page)/u,
-  );
-  const explicitPages = Number(pagesMatch?.[1] || pagesMatch?.[2]);
-  const pages = Number.isInteger(book.pages) && Number(book.pages) > 0 &&
-      Number(book.pages) === explicitPages
-    ? Number(book.pages)
-    : null;
-  const coverUrl = typeof book.cover_url === "string" ? book.cover_url.trim() : "";
-  const mentionedCoverUrl = /غلاف|cover/iu.test(question)
-    ? question.match(/https:\/\/[^\s<>"']+/u)?.[0]
-      ?.replace(/[),.،؛!?؟]+$/u, "")
-    : undefined;
-  const confirmedCoverUrl = coverUrl && mentionedCoverUrl === coverUrl
-    ? coverUrl
-    : null;
+  const imageLinks = info.imageLinks && typeof info.imageLinks === "object" &&
+      !Array.isArray(info.imageLinks)
+    ? info.imageLinks as JsonRecord
+    : {};
 
   return {
-    type: "add_book" as const,
-    book: {
-      title,
-      author: confirmedAuthor,
-      category,
-      pages,
-      cover_url: confirmedCoverUrl,
-    },
+    title,
+    author: authors.length ? authors.join(", ").slice(0, 300) : null,
+    pages: pageCount,
+    category: mapGoogleBookCategory(info.categories),
+    cover_url: getHighQualityGoogleBookCover(imageLinks.thumbnail),
   };
 }
 
@@ -789,9 +826,8 @@ Deno.serve(async (req) => {
           .join("\n")
         : "";
       if (isBookAdditionRequest(question)) {
-        const prompt = `أنت مساعد نادي قراءة اسمه «ثلاثة أرباع مثقف». أجب بالعربية بأسلوب مثقف وخفيف الظل. لا تنفذ أي كتابة أو تعديل؛ اقترح فقط إجراء إضافة كتاب عند طلب العضو ذلك صراحة.
-أعد JSON صالحًا فقط بالشكل {"answer":"...","suggested_action":null} أو {"answer":"...","suggested_action":{"type":"add_book","book":{"title":"...","author":null,"category":"أخرى","pages":null,"cover_url":null}}}.
-أنشئ مقترحًا فقط إذا كان عنوان الكتاب مذكورًا بوضوح في سؤال العضو. أعد كل معلومة غير المذكورة صراحة كـ null، خصوصًا المؤلف وعدد الصفحات ورابط الغلاف؛ لا تخمّن ولا تبحث خارجيًا. التصنيف أحد القيم: رواية، طب، هندسة، فلسفة، تاريخ، علم نفس، علوم، أخرى. اطلب من العضو توضيح العنوان إذا لم يكن محددًا. لا تُرجع أي إجراء آخر.
+        const prompt = `أنت مساعد نادي قراءة اسمه «ثلاثة أرباع مثقف». استخرج عنوان الكتاب الذي طلب العضو إضافته كما ورد في سؤاله، دون تخمين عنوان غير مذكور.
+أعد JSON صالحًا فقط بالشكل {"book_query":"عنوان الكتاب"}، أو {"book_query":null} إذا لم يذكر العضو عنوانًا واضحًا.
 ${history ? `سياق المحادثة:\n${history}\n` : ""}سؤال العضو: ${question}`;
         const generated = await askModel(prompt, true);
         if (!generated) {
@@ -805,16 +841,30 @@ ${history ? `سياق المحادثة:\n${history}\n` : ""}سؤال العضو:
         try {
           response = decodeModelJson(generated);
         } catch (error) {
-          console.error("club-agent returned an invalid book proposal response:", error);
-          throw new RequestError("تعذر تجهيز مقترح كتاب منظم؛ حاول مرة أخرى.", 502);
+          console.error("club-agent returned an invalid book search query:", error);
+          throw new RequestError("تعذر تحديد عنوان الكتاب للبحث؛ حاول مرة أخرى.", 502);
         }
-        if (typeof response.answer !== "string" || !response.answer.trim()) {
-          throw new RequestError("لم تصل إجابة مفهومة من المساعد؛ حاول مرة أخرى.", 502);
+        const bookQuery = getExplicitBookQuery(response.book_query, question);
+        if (!bookQuery) {
+          return json({
+            answer: "ما عنوان الكتاب الذي تريدون إضافته؟ اكتبوا العنوان بوضوح لأبحث عن بياناته قبل عرضه للمراجعة.",
+            fallback: false,
+            suggested_action: null,
+          });
         }
+        const book = await searchGoogleBooks(bookQuery);
+        if (!book) {
+          return json({
+            answer: `لم أعثر على نتيجة مطابقة لـ «${bookQuery}» في Google Books بالعربية. راجعوا العنوان أو أرسلوا تفاصيل أوضح.`,
+            fallback: false,
+            suggested_action: null,
+          });
+        }
+        const author = book.author || "غير محدد في Google Books";
         return json({
-          answer: response.answer.slice(0, 4000),
+          answer: `هل تقصد كتاب «${book.title}» للمؤلف ${author}؟ وجدته في Google Books. راجعوا البيانات والغلاف المقترح قبل تأكيد الإضافة.`,
           fallback: false,
-          suggested_action: sanitizeSuggestedBookAction(response.suggested_action, question),
+          suggested_action: { type: "add_book", book },
         });
       }
       const prompt = `أنت مساعد نادي قراءة اسمه «ثلاثة أرباع مثقف». أجب بالعربية بأسلوب مثقف، خفيف الظل، وساخر قليلًا باحترام. لا تدّعِ الوصول إلى بيانات المكتبة أو معرفة تفاصيل كتاب لم تُذكر لك. ${history ? `سياق المحادثة:\n${history}\n` : ""}سؤال العضو: ${question}`;

@@ -190,6 +190,7 @@ main.container{padding-top:1rem}
  transition:left .42s cubic-bezier(.22,1,.36,1),top .42s cubic-bezier(.22,1,.36,1),
    width .42s cubic-bezier(.22,1,.36,1),height .42s cubic-bezier(.22,1,.36,1);
 }
+.tab-menu-toggle,.tab-menu-backdrop{display:none}
 .club-section.active{animation:section-enter .42s cubic-bezier(.22,1,.36,1) both}
 @keyframes section-enter{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
 .panel,.card{
@@ -298,10 +299,31 @@ input,select,textarea{border-radius:14px}
 button{border-radius:14px}
 @media(min-width:700px){#book-details{inset:0 0 0 auto;width:min(560px,92vw);height:100dvh;border-radius:30px 0 0 30px}}
 @media(max-width:650px){
- #tab-navbar{top:6px;width:calc(100% - 16px);max-width:100%;margin-bottom:12px}
- #tab-navbar .tab-btn{min-height:42px;padding:8px 12px;font-size:13px}
- .tab-group-label{font-size:10px;padding-inline-start:9px}
- #tab-indicator{height:42px}
+ #tab-navbar{
+  position:fixed;inset-inline:12px;inset-block-end:calc(84px + env(safe-area-inset-bottom));
+  top:auto;width:auto;max-width:none;max-height:min(70dvh,720px);margin:0;padding:12px;z-index:40;
+  flex-direction:column;align-items:stretch;justify-content:flex-start;gap:4px;
+  overflow-x:hidden;overflow-y:auto;border-radius:24px;overscroll-behavior:contain;
+  visibility:visible;opacity:1;transform:translateY(0) scale(1);
+  transition:opacity .2s ease,transform .2s ease,visibility .2s;
+ }
+ #tab-navbar.mobile-closed{visibility:hidden;opacity:0;transform:translateY(12px) scale(.98);pointer-events:none}
+ #tab-navbar .tab-btn{width:100%;min-height:48px;padding:10px 14px;font-size:14px;text-align:start;white-space:normal}
+ .tab-group-label{min-height:32px;font-size:11px;padding-inline-start:9px}
+ #tab-indicator{inset-block-start:12px;height:48px}
+ .tab-menu-toggle{
+  position:fixed;inset-inline-start:16px;inset-block-end:calc(16px + env(safe-area-inset-bottom));
+  z-index:50;display:flex;align-items:center;justify-content:center;gap:8px;min-width:58px;min-height:56px;
+  padding:0 17px;border-radius:999px;box-shadow:0 8px 26px #0004;
+ }
+ .tab-menu-toggle[hidden]{display:none}
+ .tab-menu-backdrop{
+  position:fixed;inset:0;z-index:35;display:block;width:100%;height:100%;
+  padding:0;border:0;border-radius:0;background:#02061766;opacity:0;visibility:hidden;
+  transition:opacity .2s ease,visibility .2s;
+ }
+ .tab-menu-backdrop.is-visible{opacity:1;visibility:visible}
+ .tab-menu-backdrop:hover:not(:disabled){opacity:1;transform:none}
  .member-card{gap:15px}
  .member-card-header{gap:10px}
  .member-card .avatar{width:52px;height:52px}
@@ -328,6 +350,10 @@ button{border-radius:14px}
 </div>
 </header>
 
+<button id="tab-menu-toggle" class="tab-menu-toggle hidden" type="button" aria-controls="tab-navbar" aria-expanded="false" aria-label="فتح أقسام النادي">
+<span aria-hidden="true">☰</span><span>الأقسام</span>
+</button>
+<button id="tab-menu-backdrop" class="tab-menu-backdrop" type="button" aria-label="إغلاق قائمة الأقسام" aria-hidden="true" tabindex="-1"></button>
 <nav id="tab-navbar" class="hidden" role="tablist" aria-label="أقسام النادي" aria-hidden="true">
 <span id="tab-indicator" aria-hidden="true"></span>
 <span class="tab-group-label" aria-hidden="true">النادي والكتب</span>
@@ -991,6 +1017,31 @@ const $ = id => document.getElementById(id);
 
 const tabNavbar=$("tab-navbar");
 const tabIndicator=$("tab-indicator");
+const tabMenuToggle=$("tab-menu-toggle");
+const tabMenuBackdrop=$("tab-menu-backdrop");
+const mobileTabsMedia=window.matchMedia("(max-width: 650px)");
+let tabsAvailable=false;
+let mobileTabsOpen=false;
+function setMobileTabsOpen(open){
+  mobileTabsOpen=mobileTabsMedia.matches&&tabsAvailable&&open;
+  tabNavbar.classList.toggle("mobile-closed",mobileTabsMedia.matches&&!mobileTabsOpen);
+  tabNavbar.setAttribute("aria-hidden",String(!tabsAvailable||(mobileTabsMedia.matches&&!mobileTabsOpen)));
+  tabMenuToggle.setAttribute("aria-expanded",String(mobileTabsOpen));
+  tabMenuToggle.setAttribute("aria-label",mobileTabsOpen?"إغلاق أقسام النادي":"فتح أقسام النادي");
+  tabMenuToggle.querySelector("span").textContent=mobileTabsOpen?"×":"☰";
+  tabMenuBackdrop.classList.toggle("is-visible",mobileTabsOpen);
+  tabMenuBackdrop.setAttribute("aria-hidden",String(!mobileTabsOpen));
+  if(mobileTabsOpen)requestAnimationFrame(()=>updateTabIndicator());
+}
+tabMenuToggle.addEventListener("click",()=>setMobileTabsOpen(!mobileTabsOpen));
+tabMenuBackdrop.addEventListener("click",()=>setMobileTabsOpen(false));
+document.addEventListener("keydown",event=>{
+  if(event.key!=="Escape"||!mobileTabsOpen)return;
+  setMobileTabsOpen(false);
+  tabMenuToggle.focus();
+});
+mobileTabsMedia.addEventListener("change",()=>setMobileTabsOpen(false));
+setMobileTabsOpen(false);
 function updateTabIndicator(tab=tabNavbar.querySelector(".tab-btn.active")){
   if(!tab||tabNavbar.classList.contains("hidden"))return;
   tabIndicator.style.left=`${tab.offsetLeft}px`;
@@ -1032,11 +1083,16 @@ tabNavbar.addEventListener("click",event=>{
     section.classList.toggle("active",section===selectedSection);
   });
   updateTabIndicator(tab);
-  tab.scrollIntoView({
-    behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",
-    block:"nearest",
-    inline:"nearest"
-  });
+  if(mobileTabsMedia.matches){
+    setMobileTabsOpen(false);
+    selectedSection.focus({preventScroll:true});
+  }else{
+    tab.scrollIntoView({
+      behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",
+      block:"nearest",
+      inline:"nearest"
+    });
+  }
 });
 document.addEventListener("click",event=>{
   const shortcut=event.target.closest(".section-shortcut");
@@ -1111,7 +1167,9 @@ async function showApp(session){
   $("loginSection").classList.toggle("hidden",!!session);
   $("app").classList.toggle("hidden",!session);
   $("tab-navbar").classList.toggle("hidden",!session);
-  $("tab-navbar").setAttribute("aria-hidden",String(!session));
+  tabMenuToggle.classList.toggle("hidden",!session);
+  tabsAvailable=!!session;
+  setMobileTabsOpen(false);
 
   if(!session){
     stopCourtRealtime();

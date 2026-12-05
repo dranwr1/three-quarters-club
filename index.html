@@ -159,6 +159,101 @@ hr{border:0;border-top:1px solid var(--line);margin:22px 0}
  .reading-quarter{min-height:100px;padding:8px}
  .reading-quarter-label{font-size:11px}
 }
+
+/* Club app refresh */
+body{background:radial-gradient(ellipse at 50% -20%,var(--accent-glow),transparent 52%),var(--bg-primary)}
+header{padding:2.5rem 1rem 2rem;border:0;background:transparent;margin-bottom:.75rem}
+header .container{position:relative}
+.logo{backdrop-filter:blur(16px);background:var(--accent-glow);box-shadow:0 12px 40px #0002}
+main.container{padding-top:1rem}
+#tab-navbar{
+ position:sticky;top:10px;left:auto;width:calc(100% - 24px);max-width:1100px;height:auto;
+ margin:0 auto 18px;padding:7px;display:flex;flex-direction:row;align-items:center;justify-content:flex-start;
+ gap:5px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;z-index:20;
+ border:1px solid color-mix(in srgb,var(--line) 75%,transparent);border-radius:999px;
+ background:color-mix(in srgb,var(--bg-primary) 78%,transparent);
+ -webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px);
+ box-shadow:0 12px 35px #0002;overscroll-behavior-inline:contain;
+}
+#tab-navbar::-webkit-scrollbar{display:none}
+#tab-navbar.active{left:auto}
+#tab-navbar .tab-btn{
+ position:relative;z-index:1;flex:0 0 auto;width:auto;min-height:44px;
+ padding:9px 15px;border:0;border-radius:999px;background:transparent;
+ color:var(--text-muted);font:600 14px Cairo,system-ui;white-space:nowrap;
+ transition:color .25s ease,background-color .25s ease;
+}
+#tab-navbar .tab-btn::before{content:none}
+#tab-navbar .tab-btn.active{background:transparent;color:#fff}
+[data-theme="light"] #tab-navbar .tab-btn.active{color:#fff}
+#tab-indicator{
+ position:absolute;z-index:0;inset-block-start:7px;left:0;
+ height:44px;width:0;border-radius:999px;background:var(--accent-color);
+ box-shadow:0 5px 16px var(--accent-glow);
+ transition:left .42s cubic-bezier(.22,1,.36,1),top .42s cubic-bezier(.22,1,.36,1),
+   width .42s cubic-bezier(.22,1,.36,1),height .42s cubic-bezier(.22,1,.36,1);
+}
+.club-section.active{animation:section-enter .42s cubic-bezier(.22,1,.36,1) both}
+@keyframes section-enter{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+.panel,.card{
+ border-radius:24px;border-color:color-mix(in srgb,var(--line) 75%,transparent);
+ background:color-mix(in srgb,var(--bg-card) 86%,transparent);
+ -webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);
+}
+.panel{padding:clamp(18px,3vw,26px)}
+.grid{gap:16px}
+.card{padding:20px;box-shadow:0 8px 26px #00000014;transition:transform .36s cubic-bezier(.22,1,.36,1),border-color .25s ease,box-shadow .3s ease,background-color .3s ease}
+.card:hover{transform:translateY(-3px);box-shadow:0 14px 32px #0002}
+.book-card{display:flex;flex-direction:column;min-height:190px}
+.book-card h3{font-size:21px;line-height:1.45}
+.book-card .book-open-button{margin-top:auto;align-self:flex-start;border-radius:999px;padding:7px 14px;font-size:13px}
+.book-card .pill{align-self:flex-start}
+.profile-card{border-top:0;position:relative;overflow:hidden}
+.profile-card::before{content:"";position:absolute;inset-block:0;inset-inline-start:0;width:4px;background:linear-gradient(var(--accent-color),transparent)}
+.profile-filters{display:flex;gap:8px;overflow-x:auto;padding:3px 1px 12px;scrollbar-width:none}
+.profile-filters::-webkit-scrollbar{display:none}
+.profile-filter{flex:0 0 auto;background:transparent;color:var(--text-main);border-color:var(--line);border-radius:999px}
+.profile-filter.active{background:var(--accent-color);color:var(--button-text);border-color:var(--accent-color)}
+#agentMessages{display:flex;flex-direction:column;gap:10px;min-height:220px;max-height:min(52vh,520px);padding:16px;border-radius:24px;overscroll-behavior:contain}
+.agent-message{width:min(88%,680px);margin:0;border-radius:22px;padding:14px 17px}
+.agent-message p{margin:6px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.agent-message.user{align-self:flex-start;background:var(--accent-glow);border-color:var(--accent-color)}
+.agent-message.assistant{align-self:flex-end}
+.agent-suggestions{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.agent-suggestion{flex:0 1 auto;padding:7px 12px;border-radius:999px;background:transparent;color:var(--text-main);border-color:var(--line);font-size:13px}
+.agent-composer{position:sticky;inset-block-end:8px;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:10px;padding:10px;border:1px solid var(--line);border-radius:24px;background:color-mix(in srgb,var(--bg-primary) 82%,transparent);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
+.agent-composer textarea{grid-column:auto;min-height:58px;max-height:150px;resize:vertical;border:0;background:transparent}
+.agent-composer button{border-radius:999px;min-width:82px}
+.agent-typing{opacity:.72;animation:typing-pulse 1.2s ease-in-out infinite alternate}
+@keyframes typing-pulse{to{opacity:1}}
+#book-details{
+ position:fixed;inset:auto 0 0 auto;margin:0;width:min(620px,100%);height:min(88dvh,900px);
+ max-width:none;max-height:none;padding:0;overflow:hidden;border:1px solid var(--line);
+ border-radius:30px 30px 0 0;background:var(--bg-primary);color:var(--text-main);
+ box-shadow:0 -16px 70px #0005;
+}
+#book-details[open]{animation:sheet-enter .38s cubic-bezier(.22,1,.36,1) both}
+#book-details::backdrop{background:#050a14a8;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+@keyframes sheet-enter{from{opacity:0;transform:translateY(26px)}to{opacity:1;transform:translateY(0)}}
+.book-details-content{height:100%;overflow:auto;padding:clamp(22px,5vw,36px);overscroll-behavior:contain}
+.book-details-close{position:sticky;top:0;float:inline-end;z-index:2;width:42px;height:42px;padding:0;border-radius:50%;font-size:20px}
+.book-detail-notes{display:grid;gap:10px;margin-top:16px}
+.book-detail-note{margin:0;border-inline-start:3px solid var(--accent-color);border-radius:0 16px 16px 0}
+.book-detail-note blockquote{margin:8px 0 0;white-space:pre-wrap}
+.section-shortcut,.reading-quarter,.margin-note-card{border-radius:24px}
+input,select,textarea{border-radius:14px}
+button{border-radius:14px}
+@media(min-width:700px){#book-details{inset:0 0 0 auto;width:min(560px,92vw);height:100dvh;border-radius:30px 0 0 30px}}
+@media(max-width:650px){
+ #tab-navbar{top:6px;width:calc(100% - 16px);margin-bottom:12px}
+ #tab-navbar .tab-btn{min-height:42px;padding:8px 12px;font-size:13px}
+ #tab-indicator{height:42px}
+ .agent-message{width:94%}
+ .agent-composer{grid-template-columns:minmax(0,1fr) auto}
+}
+@media(prefers-reduced-motion:reduce){
+ *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+}
 </style>
 </head>
 <body>
@@ -173,6 +268,7 @@ hr{border:0;border-top:1px solid var(--line);margin:22px 0}
 </header>
 
 <nav id="tab-navbar" class="hidden" role="tablist" aria-label="أقسام النادي" aria-hidden="true">
+<span id="tab-indicator" aria-hidden="true"></span>
 <button class="tab-btn active" type="button" role="tab" id="tab-about" aria-controls="about" aria-selected="true" data-target="about">🏠 عن النادي</button>
 <button class="tab-btn" type="button" role="tab" id="tab-books" aria-controls="books" aria-selected="false" data-target="books">📚 المكتبة</button>
 <button class="tab-btn" type="button" role="tab" id="tab-reading-meter" aria-controls="reading-meter" aria-selected="false" data-target="reading-meter">📊 مؤشر الثلاثة أرباع</button>
@@ -188,7 +284,6 @@ hr{border:0;border-top:1px solid var(--line);margin:22px 0}
 <button class="tab-btn" type="button" role="tab" id="tab-member-profiles" aria-controls="member-profiles" aria-selected="false" data-target="member-profiles">🪪 هويات الأعضاء</button>
 <button class="tab-btn" type="button" role="tab" id="tab-rules" aria-controls="rules" aria-selected="false" data-target="rules">📜 النظام</button>
 </nav>
-<div id="sidebar-backdrop" class="hidden" aria-hidden="true"></div>
 
 <main class="container">
 
@@ -224,11 +319,6 @@ hr{border:0;border-top:1px solid var(--line);margin:22px 0}
 </section>
 
 <div id="app" class="hidden">
-<button id="menu-toggle" class="secondary menu-toggle-btn" type="button" aria-label="القائمة" aria-controls="tab-navbar" aria-expanded="false">
-<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false">
-<path d="M4 12h16M4 6h16M4 18h16"></path>
-</svg>
-</button>
 <div class="panel topbar">
 <div class="member"><div class="avatar" id="userAvatar">3/4</div><span id="welcome" class="meta">أهلًا بك في النادي</span></div>
 <button id="logoutBtn" class="secondary" type="button">تسجيل الخروج</button>
@@ -362,11 +452,16 @@ hr{border:0;border-top:1px solid var(--line);margin:22px 0}
 <div class="head"><h2>🤖 مساعد 3/4 الذكي</h2></div>
 <div class="panel">
 <p class="meta">أمين مكتبة النادي: اسأله عن الكتب، التصنيفات، خطة القراءة، أو ملخص تقدم المكتبة. النسخة الأولى للقراءة والتحليل والاقتراح فقط؛ لا تعدّل بيانات النادي من تلقاء نفسها.</p>
-<div id="agentMessages" class="panel" style="min-height:180px;max-height:420px;overflow:auto;margin:12px 0;background:var(--bg)" aria-live="polite">
-<div class="card"><b style="color:var(--gold)">3/4 AI</b><p class="meta">أهلاً بيكم! أقدر أساعدكم في تنظيم المكتبة واقتراح خطة قراءة مناسبة. اسألوني عن أي كتاب أو عن الخطوة التالية للنادي.</p></div>
+<div class="agent-suggestions" role="group" aria-label="اقتراحات لبدء المحادثة">
+<button class="agent-suggestion" type="button" data-agent-question="رشّحوا لنا كتابًا من المكتبة يناسب جلسة النقاش القادمة.">ترشيح كتاب للنقاش</button>
+<button class="agent-suggestion" type="button" data-agent-question="لخّصوا أبرز الاقتباسات والهوامش التي أضافها أعضاء النادي.">عصارة هوامش الأعضاء</button>
+<button class="agent-suggestion" type="button" data-agent-question="اقترحوا سؤالًا ثقافيًا يفتح نقاشًا بين أعضاء النادي الثلاثة.">سؤال للجلسة القادمة</button>
 </div>
-<form id="agentForm" style="grid-template-columns:1fr auto;align-items:end">
-<textarea id="agentQuestion" placeholder="اكتب سؤالك للمساعد الذكي…" rows="2" style="grid-column:1;min-height:58px" maxlength="2000" required></textarea>
+<div id="agentMessages" class="panel" aria-live="polite">
+<div class="card agent-message assistant"><b style="color:var(--gold)">3/4 AI</b><p class="meta">أهلاً بيكم! أقدر أساعدكم في تنظيم المكتبة واقتراح خطة قراءة مناسبة. اسألوني عن أي كتاب أو عن الخطوة التالية للنادي.</p></div>
+</div>
+<form id="agentForm" class="agent-composer">
+<textarea id="agentQuestion" placeholder="اكتب سؤالك للمساعد الذكي…" rows="2" maxlength="2000" required></textarea>
 <button id="agentSend" type="submit">إرسال</button>
 </form>
 <div id="agentStatus" class="status" role="status">المساعد يحتاج إعداد دالة Supabase ومفتاح API على الخادم قبل التشغيل.</div>
@@ -764,6 +859,7 @@ function renderCourt(){
 <div class="head"><h2>🪪 هويات أرباع المثقفين (بروفايل الأعضاء والألقاب 🪪👑)</h2></div>
 <div class="panel">
   <p class="meta">بطاقة ثقافية لكل عضو: الإنجازات تُحصى تلقائيًا، والألقاب تُمنح حسب الوقائع لا حسب المحاباة الأدبية.</p>
+  <div id="memberProfileFilters" class="profile-filters" role="group" aria-label="اختيار رف العضو"></div>
   <div id="memberProfilesStatus" class="status" role="status">جارٍ إعداد هويات الأعضاء…</div>
   <div id="memberProfilesGrid" class="grid"></div>
 </div>
@@ -788,6 +884,10 @@ function renderCourt(){
 </div>
 </main>
 
+<dialog id="book-details" aria-labelledby="bookDetailsTitle">
+  <div id="bookDetailsContent" class="book-details-content"></div>
+</dialog>
+
 <footer class="footer">3/4 — كل واحد فينا ربع مثقف © 2026</footer>
 
 <script>
@@ -808,6 +908,7 @@ let allPoints = [];
 let marginNotes = [];
 let memberProfileRows = [];
 let memberProfileStats = new Map();
+let selectedMemberProfileId = "all";
 let rouletteSpins = [];
 let rouletteRotation = 0;
 let rouletteAnimating = false;
@@ -822,25 +923,31 @@ const CLUB_ADMIN_ID = "6d11154d-af6b-4872-9252-df019a0226f8";
 const $ = id => document.getElementById(id);
 
 const tabNavbar=$("tab-navbar");
-const sidebarBackdrop=$("sidebar-backdrop");
-const menuToggle=$("menu-toggle");
-function closeSidebar(){
-  tabNavbar.classList.remove("active");
-  tabNavbar.setAttribute("aria-hidden","true");
-  sidebarBackdrop.classList.add("hidden");
-  sidebarBackdrop.setAttribute("aria-hidden","true");
-  menuToggle.setAttribute("aria-expanded","false");
+const tabIndicator=$("tab-indicator");
+function updateTabIndicator(tab=tabNavbar.querySelector(".tab-btn.active")){
+  if(!tab||tabNavbar.classList.contains("hidden"))return;
+  tabIndicator.style.left=`${tab.offsetLeft}px`;
+  tabIndicator.style.top=`${tab.offsetTop}px`;
+  tabIndicator.style.width=`${tab.offsetWidth}px`;
+  tabIndicator.style.height=`${tab.offsetHeight}px`;
 }
-menuToggle.addEventListener("click",()=>{
-  const isOpen=tabNavbar.classList.toggle("active");
-  tabNavbar.setAttribute("aria-hidden",String(!isOpen));
-  sidebarBackdrop.classList.toggle("hidden",!isOpen);
-  sidebarBackdrop.setAttribute("aria-hidden",String(!isOpen));
-  menuToggle.setAttribute("aria-expanded",String(isOpen));
-});
-sidebarBackdrop.addEventListener("click",closeSidebar);
-document.addEventListener("keydown",event=>{
-  if(event.key==="Escape"&&tabNavbar.classList.contains("active"))closeSidebar();
+tabNavbar.addEventListener("scroll",()=>updateTabIndicator(),{passive:true});
+window.addEventListener("resize",()=>updateTabIndicator());
+tabNavbar.addEventListener("keydown",event=>{
+  const tabs=[...tabNavbar.querySelectorAll(".tab-btn")];
+  const current=tabs.indexOf(document.activeElement);
+  if(current<0)return;
+  const rtl=getComputedStyle(tabNavbar).direction==="rtl";
+  let next=current;
+  if(event.key==="ArrowLeft")next+=rtl?1:-1;
+  else if(event.key==="ArrowRight")next+=rtl?-1:1;
+  else if(event.key==="Home")next=0;
+  else if(event.key==="End")next=tabs.length-1;
+  else return;
+  event.preventDefault();
+  next=(next+tabs.length)%tabs.length;
+  tabs[next].focus();
+  tabs[next].click();
 });
 tabNavbar.addEventListener("click",event=>{
   const tab=event.target.closest(".tab-btn");
@@ -857,7 +964,12 @@ tabNavbar.addEventListener("click",event=>{
   document.querySelectorAll("#app .club-section").forEach(section=>{
     section.classList.toggle("active",section===selectedSection);
   });
-  closeSidebar();
+  updateTabIndicator(tab);
+  tab.scrollIntoView({
+    behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",
+    block:"nearest",
+    inline:"nearest"
+  });
 });
 document.addEventListener("click",event=>{
   const shortcut=event.target.closest(".section-shortcut");
@@ -869,7 +981,10 @@ document.addEventListener("click",event=>{
 
   event.preventDefault();
   tab.click();
-  section.scrollIntoView({behavior:"smooth",block:"start"});
+  section.scrollIntoView({
+    behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",
+    block:"start"
+  });
 });
 
 const THEME_STORAGE_KEY = "theme";
@@ -929,7 +1044,7 @@ async function showApp(session){
   $("loginSection").classList.toggle("hidden",!!session);
   $("app").classList.toggle("hidden",!session);
   $("tab-navbar").classList.toggle("hidden",!session);
-  closeSidebar();
+  $("tab-navbar").setAttribute("aria-hidden",String(!session));
 
   if(!session){
     stopCourtRealtime();
@@ -940,6 +1055,7 @@ async function showApp(session){
     marginNotes=[];
     memberProfileRows=[];
     memberProfileStats=new Map();
+    selectedMemberProfileId="all";
     rouletteSpins=[];
     $("rouletteCandidates").innerHTML="";
     $("rouletteResult").innerHTML="";
@@ -954,6 +1070,7 @@ async function showApp(session){
     renderCourt();
     return;
   }
+  requestAnimationFrame(()=>updateTabIndicator());
 
   const user=session.user;
   activeUserId=user.id;
@@ -1351,7 +1468,7 @@ function renderBooks(books){
   }
 
   grid.innerHTML=books.map(b=>`
-    <article class="card">
+    <article class="card book-card">
       <h3>${esc(b.title)}</h3>
       <div class="meta">
         ${esc(b.author||"مؤلف غير محدد")} · ${esc(b.category||"أخرى")}
@@ -1359,9 +1476,103 @@ function renderBooks(books){
       </div>
       <span class="pill">${esc(b.status||"على قائمة القراءة")}</span>
       ${b.notes?`<p class="meta">${esc(b.notes)}</p>`:""}
+      <button class="secondary book-open-button" type="button" data-book-id="${esc(b.id)}" aria-label="تفاصيل كتاب ${esc(b.title)}">عرض التفاصيل</button>
     </article>
   `).join("");
 }
+
+function renderBookDetailNotes(notes,error){
+  const holder=$("bookDetailsContent").querySelector(".book-detail-notes");
+  if(error){
+    holder.innerHTML=`<p class="status err">تعذر تحميل الهوامش: ${esc(error.message||error)}</p>`;
+    return;
+  }
+  const membersById=new Map(allMembers.map(member=>[String(member.id),member]));
+  const noteLabels={quote:"اقتباس",thought:"خاطرة",critique:"نقد"};
+  holder.innerHTML=notes.length?notes.map(note=>{
+    const member=membersById.get(String(note.member_id));
+    return `<article class="panel book-detail-note">
+      <div class="meta">${esc(noteLabels[note.note_type]||"هامش")} · ${esc(member?.name||"عضو النادي")}${note.page_number?` · ص ${esc(note.page_number)}`:""}</div>
+      <blockquote>${esc(note.content)}</blockquote>
+    </article>`;
+  }).join(""):'<p class="meta">لا توجد هوامش لهذا الكتاب بعد.</p>';
+}
+
+async function showBookDetails(event){
+  const button=event.target.closest(".book-open-button");
+  if(!button)return;
+  const book=allBooks.find(item=>String(item.id)===button.dataset.bookId);
+  if(!book)return;
+
+  $("bookDetailsContent").innerHTML=`
+    <button class="secondary book-details-close" type="button" aria-label="إغلاق تفاصيل الكتاب">×</button>
+    <p class="pill">${esc(book.status||"على قائمة القراءة")}</p>
+    <h2 id="bookDetailsTitle">${esc(book.title)}</h2>
+    <p class="meta">${esc(book.author||"مؤلف غير محدد")} · ${esc(book.category||"أخرى")}${book.pages?` · ${esc(book.pages)} صفحة`:""}</p>
+    ${book.notes?`<div class="panel"><h3>عن الكتاب</h3><p>${esc(book.notes)}</p></div>`:""}
+    <section aria-labelledby="bookNotesHeading">
+      <div class="head"><h3 id="bookNotesHeading">هوامش الأعضاء واقتباساتهم</h3></div>
+      <div class="book-detail-notes"><p class="meta">جارٍ تحميل هوامش الكتاب…</p></div>
+    </section>
+  `;
+  const dialog=$("book-details");
+  dialog.dataset.bookId=String(book.id);
+  dialog.dataset.closing="false";
+  if(!dialog.open)dialog.showModal();
+  $("bookDetailsContent").querySelector(".book-details-close").focus();
+  try{
+    const notes=[];
+    for(let offset=0;;offset+=500){
+      const {data,error}=await db.from("book_margin_notes")
+        .select("id,book_id,member_id,note_type,page_number,content,created_at")
+        .eq("book_id",book.id)
+        .order("created_at",{ascending:false})
+        .range(offset,offset+499);
+      if(error)throw error;
+      notes.push(...(data||[]));
+      if(!data||data.length<500)break;
+    }
+    if(dialog.open&&dialog.dataset.bookId===String(book.id)){
+      renderBookDetailNotes(notes);
+    }
+  }catch(error){
+    console.error("Book detail notes load failed:",error);
+    if(dialog.open&&dialog.dataset.bookId===String(book.id)){
+      renderBookDetailNotes([],error);
+    }
+  }
+}
+
+$("booksGrid").addEventListener("click",showBookDetails);
+function closeBookDetails(){
+  const dialog=$("book-details");
+  if(!dialog.open||dialog.dataset.closing==="true")return;
+  if(matchMedia("(prefers-reduced-motion: reduce)").matches){
+    dialog.close();
+    return;
+  }
+  dialog.dataset.closing="true";
+  const exitTransform=matchMedia("(min-width: 700px)").matches
+    ?"translateX(24px)"
+    :"translateY(24px)";
+  const animation=dialog.animate(
+    [{opacity:1,transform:"translate(0, 0)"},{opacity:0,transform:exitTransform}],
+    {duration:220,easing:"cubic-bezier(.4,0,1,1)"}
+  );
+  animation.onfinish=()=>{
+    if(dialog.open)dialog.close();
+    dialog.dataset.closing="false";
+  };
+}
+$("book-details").addEventListener("cancel",event=>{
+  event.preventDefault();
+  closeBookDetails();
+});
+$("book-details").addEventListener("click",event=>{
+  if(event.target===event.currentTarget||event.target.closest(".book-details-close")){
+    closeBookDetails();
+  }
+});
 
 function filterBooks(){
   const q=$("search").value.toLowerCase().trim();
@@ -2055,10 +2266,28 @@ function renderMemberProfiles(){
   const grid=$("memberProfilesGrid");
   if(!grid)return;
   const members=getVisibleClubMembers();
+  const filters=$("memberProfileFilters");
+  if(members.length){
+    if(selectedMemberProfileId!=="all"&&!members.some(member=>String(member.id)===selectedMemberProfileId)){
+      selectedMemberProfileId="all";
+    }
+    filters.innerHTML=`
+      <button type="button" class="profile-filter ${selectedMemberProfileId==="all"?"active":""}" data-member-filter="all" aria-pressed="${selectedMemberProfileId==="all"}">جميع الأعضاء</button>
+      ${members.map(member=>`
+        <button type="button" class="profile-filter ${selectedMemberProfileId===String(member.id)?"active":""}"
+          data-member-filter="${esc(member.id)}" aria-pressed="${selectedMemberProfileId===String(member.id)}">${esc(member.name||"عضو")}</button>
+      `).join("")}
+    `;
+  }else{
+    filters.innerHTML="";
+  }
   if(!members.length){
     grid.innerHTML='<div class="card meta">لا توجد عضويات لعرضها حاليًا.</div>';
     return;
   }
+  const visibleMembers=selectedMemberProfileId==="all"
+    ?members
+    :members.filter(member=>String(member.id)===selectedMemberProfileId);
 
   const currentMember=getCurrentMember();
   const activeBooks=allBooks.filter(book=>book.status==="قيد القراءة"&&Number(book.pages)>0);
@@ -2089,7 +2318,7 @@ function renderMemberProfiles(){
   addLeaders(item=>item.notes,"📝 مدمن الهوامش");
   addLeaders(item=>item.verified,"🎯 صائد التوثيق");
 
-  grid.innerHTML=members.map(member=>{
+  grid.innerHTML=visibleMembers.map(member=>{
     const stats=statsFor(member);
     const profile=profiles.get(String(member.id))||{};
     const progressPercent=activeBooks.length
@@ -2133,6 +2362,13 @@ function renderMemberProfiles(){
     `;
   }).join("");
 }
+
+$("memberProfileFilters").addEventListener("click",event=>{
+  const button=event.target.closest("[data-member-filter]");
+  if(!button)return;
+  selectedMemberProfileId=button.dataset.memberFilter;
+  renderMemberProfiles();
+});
 
 $("memberProfilesGrid").addEventListener("submit",async event=>{
   const form=event.target.closest(".member-profile-form");
@@ -2670,14 +2906,12 @@ $("importLegacyCourtsBtn").addEventListener("click",importLegacyCourtSessions);
 const agentHistory = [];
 function appendAgentMessage(role, content){
   const wrap=document.createElement('div');
-  wrap.className='card';
-  wrap.style.marginBottom='10px';
+  wrap.className=`card agent-message ${role==='assistant'?'assistant':'user'}`;
   const label=document.createElement('b');
   label.style.color='var(--gold)';
   label.textContent=role==='assistant'?'3/4 AI':'أنت';
   const body=document.createElement('p');
   body.className='meta';
-  body.style.whiteSpace='pre-wrap';
   body.textContent=content;
   wrap.append(label,body);
   $('agentMessages').appendChild(wrap);
@@ -2702,8 +2936,14 @@ $('agentForm').addEventListener('submit',async event=>{
   $('agentQuestion').value='';
   $('agentSend').disabled=true;
   status($('agentStatus'),'المساعد بيفكر…');
+  const typing=document.createElement('div');
+  typing.className='card agent-message assistant agent-typing';
+  typing.textContent='3/4 AI يكتب…';
+  $('agentMessages').appendChild(typing);
+  $('agentMessages').scrollTop=$('agentMessages').scrollHeight;
   try{
     const result=await askClubAssistant(question,agentHistory.slice(-8,-1));
+    typing.remove();
     appendAgentMessage('assistant',result.answer);
     agentHistory.push({role:'assistant',content:result.answer});
     status(
@@ -2712,9 +2952,16 @@ $('agentForm').addEventListener('submit',async event=>{
       result.fallback?'err':'ok'
     );
   }catch(error){
+    typing.remove();
     console.error('3/4 agent error:',error);
     status($('agentStatus'),'المساعد مش جاهز أو حصل خطأ: '+(error.message||'راجع إعدادات Supabase.'),'err');
   }finally{$('agentSend').disabled=false;}
+});
+$('ai-agent').addEventListener('click',event=>{
+  const suggestion=event.target.closest('.agent-suggestion');
+  if(!suggestion)return;
+  $('agentQuestion').value=suggestion.dataset.agentQuestion||'';
+  $('agentQuestion').focus();
 });
 
 </script>

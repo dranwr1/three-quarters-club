@@ -313,6 +313,16 @@ main.container{padding-top:1rem}
 .agent-message .agent-answer{line-height:2}
 .agent-message-actions{display:flex;justify-content:flex-start;margin-top:12px}
 .agent-message-actions button{padding:7px 12px;font-size:13px}
+.agent-action-preview{display:grid;gap:14px;margin-top:12px;padding:18px;border:1px solid var(--accent-color);border-radius:20px;background:var(--bg-card)}
+.agent-action-preview h3{margin:0;color:var(--accent-color)}
+.agent-action-preview dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:10px;margin:0}
+.agent-action-preview dl>div{min-width:0;padding:10px 12px;border:1px solid var(--line);border-radius:13px;background:var(--bg-primary)}
+.agent-action-preview dt{color:var(--text-muted);font-size:12px}
+.agent-action-preview dd{margin:3px 0 0;overflow-wrap:anywhere}
+.agent-action-preview .agent-action-status{margin:0}
+.agent-action-buttons{display:flex;gap:9px;flex-wrap:wrap}
+.agent-action-buttons button{min-height:44px}
+.agent-action-cover{overflow-wrap:anywhere}
 .agent-composer{position:sticky;inset-block-end:0;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:10px;width:100%;min-width:0;max-width:100%;padding:9px;border:1px solid color-mix(in srgb,var(--line) 78%,transparent);border-radius:24px;background:color-mix(in srgb,var(--bg-primary) 94%,transparent);box-shadow:0 8px 24px #0002;-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
 .agent-composer textarea{grid-column:auto;width:100%;min-width:0;max-width:100%;min-height:48px;max-height:120px;resize:vertical;border:0;background:transparent}
 .agent-composer button{border-radius:999px;min-width:82px}
@@ -648,7 +658,7 @@ button{border-radius:14px}
 <section id="ai-agent" class="club-section" role="tabpanel" aria-labelledby="tab-ai-agent" tabindex="0">
 <div class="head"><h2>🤖 مساعد 3/4 الذكي</h2></div>
 <div class="panel">
-<p class="meta">أمين مكتبة النادي: اسأله عن الكتب، التصنيفات، خطة القراءة، أو ملخص تقدم المكتبة. النسخة الأولى للقراءة والتحليل والاقتراح فقط؛ لا تعدّل بيانات النادي من تلقاء نفسها.</p>
+<p class="meta">أمين مكتبة النادي: اسأله عن الكتب، التصنيفات، خطة القراءة، أو ملخص تقدم المكتبة. أي إجراء كتابة يظهر أولًا للمعاينة ولا يُنفّذ إلا بعد تأكيدك.</p>
 <div class="agent-suggestions" role="group" aria-label="اقتراحات لبدء المحادثة" aria-controls="agentMessages">
 <button class="agent-suggestion" type="button" data-agent-action="session-questions">توليد أسئلة لنقاش الجلسة القادمة حول الكتاب الحالي</button>
 <button class="agent-suggestion" type="button" data-agent-action="notes-summary">تلخيص أبرز هوامش وأفكار الأعضاء</button>
@@ -664,6 +674,16 @@ button{border-radius:14px}
 <button id="agentSend" type="submit" aria-label="إرسال السؤال">إرسال</button>
 </form>
 <div id="agentStatus" class="status" role="status">المساعد يحتاج إعداد دالة Supabase ومفتاح API على الخادم قبل التشغيل.</div>
+<section id="agentActionPreview" class="agent-action-preview hidden" aria-labelledby="agentActionTitle" aria-live="polite">
+  <h3 id="agentActionTitle">مراجعة إجراء مقترح</h3>
+  <dl id="agentActionDetails"></dl>
+  <p class="small-note">لن يُضاف الكتاب إلى المكتبة إلا بعد اختيار «تأكيد التنفيذ». رابط الغلاف للمعاينة فقط ولا يُحفظ في قاعدة البيانات الحالية.</p>
+  <p id="agentActionStatus" class="status agent-action-status" role="status"></p>
+  <div class="agent-action-buttons">
+    <button id="confirmAgentAction" type="button">تأكيد التنفيذ</button>
+    <button id="cancelAgentAction" class="secondary" type="button">إلغاء</button>
+  </div>
+</section>
 <p class="small-note">الخصوصية: لا تكتبوا كلمات مرور أو بيانات حساسة. مفتاح الذكاء الاصطناعي لا يوضع داخل ملف HTML أبدًا.</p>
 </div>
 </div>
@@ -3521,6 +3541,39 @@ $("logoutBtn").addEventListener("click",async()=>{
 // ADD BOOK
 // =========================
 
+async function insertBookForCurrentMember(values){
+  const {data:{session},error:sessionError}=await db.auth.getSession();
+  if(sessionError)throw sessionError;
+  if(!session)throw new Error("سجّل الدخول الأول.");
+
+  const {data:member,error:memberError}=await db.from("members")
+    .select("id")
+    .eq("user_id",session.user.id)
+    .maybeSingle();
+  if(memberError)throw memberError;
+  if(!member){
+    throw new Error("حسابك مش مربوط بعضوية في النادي. تواصل مع المدير لربط الحساب بعضويتك.");
+  }
+
+  const pages=values.pages?Number(values.pages):null;
+  const book={
+    title:String(values.title||"").trim(),
+    author:String(values.author||"").trim()||null,
+    category:String(values.category||"أخرى"),
+    pages,
+    status:String(values.status||"على قائمة القراءة"),
+    notes:String(values.notes||"").trim()||null,
+    added_by:member.id
+  };
+  if(!book.title)throw new Error("اكتب اسم الكتاب.");
+  if(pages!==null&&(!Number.isInteger(pages)||pages<1)){
+    throw new Error("عدد الصفحات يجب أن يكون عددًا صحيحًا موجبًا.");
+  }
+
+  const {error}=await db.from("books").insert(book);
+  if(error)throw error;
+}
+
 $("bookForm").addEventListener("submit",async e=>{
   e.preventDefault();
 
@@ -3530,43 +3583,14 @@ $("bookForm").addEventListener("submit",async e=>{
   status($("addStatus"),"جارٍ الحفظ…");
 
   try{
-    const {data:{session}}=await db.auth.getSession();
-
-    if(!session){
-      throw new Error("سجّل الدخول الأول.");
-    }
-
-    // تحديد العضو المرتبط بالحساب الحالي
-    const {data:member,error:memberError}=await db.from("members")
-      .select("id")
-      .eq("user_id",session.user.id)
-      .maybeSingle();
-
-    if(memberError)throw memberError;
-
-    if(!member){
-      throw new Error(
-        "حسابك مش مربوط بعضوية في النادي. تواصل مع المدير لربط الحساب بعضويتك."
-      );
-    }
-
-    const book={
+    await insertBookForCurrentMember({
       title:$("title").value.trim(),
       author:$("author").value.trim()||null,
       category:$("category").value,
       pages:Number($("pages").value)||null,
       status:$("bookStatus").value,
-      notes:$("notes").value.trim()||null,
-      added_by:member.id
-    };
-
-    if(!book.title){
-      throw new Error("اكتب اسم الكتاب.");
-    }
-
-    const {error}=await db.from("books").insert(book);
-
-    if(error)throw error;
+      notes:$("notes").value.trim()||null
+    });
 
     status($("addStatus"),"تم حفظ الكتاب بنجاح ✓","ok");
 
@@ -3695,6 +3719,7 @@ $("importLegacyCourtsBtn").addEventListener("click",importLegacyCourtSessions);
 const agentHistory = [];
 let pendingAgentContext="";
 let pendingAgentAction="";
+let pendingBookProposal=null;
 function appendAgentMessage(role, content, options={}){
   const wrap=document.createElement('div');
   wrap.className=`card agent-message ${role==='assistant'?'assistant':'user'}`;
@@ -3718,6 +3743,74 @@ function appendAgentMessage(role, content, options={}){
   }
   $('agentMessages').appendChild(wrap);
   $('agentMessages').scrollTop=$('agentMessages').scrollHeight;
+}
+function clearAgentActionPreview(){
+  pendingBookProposal=null;
+  $("agentActionPreview").classList.add("hidden");
+  $("agentActionDetails").replaceChildren();
+  setAgentActionStatus("");
+  $("confirmAgentAction").disabled=false;
+  $("confirmAgentAction").textContent="تأكيد التنفيذ";
+  $("cancelAgentAction").disabled=false;
+  $("cancelAgentAction").textContent="إلغاء";
+}
+function showAgentActionPreview(action){
+  const book=action?.type==="add_book"?action.book:null;
+  if(!book||typeof book.title!=="string"||!book.title.trim()){
+    clearAgentActionPreview();
+    return;
+  }
+  pendingBookProposal={
+    title:book.title.trim(),
+    author:typeof book.author==="string"&&book.author.trim()?book.author.trim():null,
+    category:["رواية","طب","هندسة","فلسفة","تاريخ","علم نفس","علوم","أخرى"].includes(book.category)
+      ?book.category
+      :"أخرى",
+    pages:Number.isInteger(book.pages)&&book.pages>0?book.pages:null,
+    cover_url:typeof book.cover_url==="string"&&/^https:\/\//i.test(book.cover_url)
+      ?book.cover_url
+      :null
+  };
+  const details=$("agentActionDetails");
+  const fields=[
+    ["العنوان",pendingBookProposal.title],
+    ["المؤلف",pendingBookProposal.author||"غير محدد"],
+    ["التصنيف",pendingBookProposal.category],
+    ["عدد الصفحات",pendingBookProposal.pages??"غير محدد"]
+  ];
+  details.replaceChildren();
+  fields.forEach(([label,value])=>{
+    const item=document.createElement("div");
+    const term=document.createElement("dt");
+    const description=document.createElement("dd");
+    term.textContent=label;
+    description.textContent=String(value);
+    item.append(term,description);
+    details.appendChild(item);
+  });
+  if(pendingBookProposal.cover_url){
+    const item=document.createElement("div");
+    item.className="agent-action-cover";
+    const term=document.createElement("dt");
+    const link=document.createElement("a");
+    term.textContent="رابط الغلاف";
+    link.href=pendingBookProposal.cover_url;
+    link.target="_blank";
+    link.rel="noopener noreferrer";
+    link.textContent=pendingBookProposal.cover_url;
+    item.append(term,link);
+    details.appendChild(item);
+  }
+  $("agentActionStatus").textContent="راجع البيانات. لن تُكتب إلى المكتبة حتى تضغط «تأكيد التنفيذ».";
+  $("confirmAgentAction").disabled=false;
+  $("cancelAgentAction").disabled=false;
+  $("cancelAgentAction").textContent="إلغاء";
+  $("agentActionPreview").classList.remove("hidden");
+}
+function setAgentActionStatus(message,type=""){
+  const element=$("agentActionStatus");
+  element.textContent=message;
+  element.className=`status agent-action-status ${type}`;
 }
 function buildAgentActionRequest(action){
   const selectedBookId=$('marginBookFilter').value;
@@ -3752,12 +3845,17 @@ async function askClubAssistant(question,history=[]){
   });
   if(error)throw error;
   if(typeof data?.answer!=='string')throw new Error(data?.error||'استجابة غير مفهومة من المساعد.');
-  return {answer:data.answer,fallback:data.fallback===true};
+  return {
+    answer:data.answer,
+    fallback:data.fallback===true,
+    suggestedAction:data.suggested_action||null
+  };
 }
 $('agentForm').addEventListener('submit',async event=>{
   event.preventDefault();
   const question=$('agentQuestion').value.trim();
   if(!question)return;
+  clearAgentActionPreview();
   const action=pendingAgentAction;
   const context=pendingAgentContext;
   pendingAgentAction="";
@@ -3805,6 +3903,7 @@ $('agentForm').addEventListener('submit',async event=>{
       actionResult:!!action,
       copyLabel:action==="session-questions"?"نسخ أسئلة النقاش":""
     });
+    showAgentActionPreview(result.suggestedAction);
     agentHistory.push({role:'assistant',content:result.answer});
     status(
       $('agentStatus'),
@@ -3820,6 +3919,50 @@ $('agentForm').addEventListener('submit',async event=>{
     $('agentMessages').setAttribute('aria-busy','false');
   }
 });
+$('confirmAgentAction').addEventListener('click',async()=>{
+  if(!pendingBookProposal)return;
+  const proposal={...pendingBookProposal};
+  const confirmButton=$('confirmAgentAction');
+  const cancelButton=$('cancelAgentAction');
+  confirmButton.disabled=true;
+  cancelButton.disabled=true;
+  setAgentActionStatus('جارٍ التحقق من جلستك وعضويتك قبل إضافة الكتاب…');
+  let inserted=false;
+  try{
+    await insertBookForCurrentMember({
+      title:proposal.title,
+      author:proposal.author,
+      category:proposal.category,
+      pages:proposal.pages,
+      status:"على قائمة القراءة",
+      notes:null
+    });
+    inserted=true;
+    pendingBookProposal=null;
+    await loadBooks();
+    refreshAwardReferences();
+    if($("booksStatus").classList.contains("err")){
+      setAgentActionStatus('تمت إضافة الكتاب، لكن تعذر تحديث عرض المكتبة. استخدم «تحديث المكتبة» للمحاولة مجددًا.','err');
+    }else{
+      setAgentActionStatus('تم تأكيد الإجراء وإضافة الكتاب إلى المكتبة.','ok');
+    }
+    confirmButton.textContent="تم التنفيذ";
+    cancelButton.disabled=false;
+    cancelButton.textContent="إغلاق المعاينة";
+  }catch(error){
+    setAgentActionStatus(
+      inserted
+        ?'تمت إضافة الكتاب، لكن تعذر تحديث عرض المكتبة: '+(error.message||error)
+        :'تعذر تنفيذ الإجراء: '+(error.message||error),
+      'err'
+    );
+    console.error('Agent book proposal execution failed:',error);
+    confirmButton.disabled=inserted;
+    if(inserted)confirmButton.textContent="تم التنفيذ";
+    cancelButton.disabled=false;
+  }
+});
+$('cancelAgentAction').addEventListener('click',clearAgentActionPreview);
 $('ai-agent').addEventListener('click',event=>{
   const suggestion=event.target.closest('.agent-suggestion');
   if(!suggestion)return;

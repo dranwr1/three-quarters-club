@@ -32,8 +32,8 @@ section{margin:25px 0;scroll-margin-top:85px}
 .hero p,.rules li{color:var(--muted);line-height:1.9}
 .quote{text-align:center;align-self:center;font:700 24px Amiri;color:var(--gold)}
 .design-preview{width:100%;max-height:350px;object-fit:cover;object-position:top;border-radius:13px;border:1px solid var(--line);display:block;margin-top:14px}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:13px}
-.grid-sections{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:1.5rem;margin-bottom:2rem}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:13px}
+.grid-sections{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:1.5rem;margin-bottom:2rem}
 .search-container{margin-bottom:1.5rem}
 .search-container input{width:100%;padding:.85rem 1rem;background-color:var(--bg-card);border:1px solid var(--border-color);border-radius:10px;color:var(--text-primary);font-size:1rem}
 .landing-intro{margin-bottom:2rem}
@@ -77,6 +77,7 @@ button:disabled{opacity:.55;cursor:not-allowed}
 .court-entry{padding:12px 0;border-bottom:1px solid var(--line)}
 .court-entry:last-child{border-bottom:0}
 .court-entry p{margin:7px 0;line-height:1.8;white-space:pre-wrap}
+.court-entry p,.court-ai-verdict,.margin-note-card blockquote,.margin-summary,.small-note{overflow-wrap:anywhere}
 .court-verdict{color:var(--gold);font-weight:800}
 .reading-meter{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;direction:rtl;margin:18px 0 10px}
 .reading-quarter{position:relative;min-height:84px;overflow:hidden;border:1px solid var(--line);border-radius:12px;background:var(--bg-primary);display:flex;align-items:center;padding:12px;isolation:isolate}
@@ -176,6 +177,12 @@ main.container{padding-top:1rem}
 #tab-navbar .tab-btn::before{content:none}
 #tab-navbar .tab-btn.active{background:transparent;color:#fff}
 [data-theme="light"] #tab-navbar .tab-btn.active{color:#fff}
+.tab-group-label{
+ flex:0 0 auto;align-self:stretch;display:flex;align-items:center;
+ padding-inline-start:12px;margin-inline-start:5px;border-inline-start:1px solid var(--line);
+ color:var(--text-muted);font:700 11px Cairo,system-ui;white-space:nowrap;
+}
+#tab-indicator+.tab-group-label{padding-inline-start:5px;margin-inline-start:0;border-inline-start:0}
 #tab-indicator{
  position:absolute;z-index:0;inset-block-start:7px;left:0;
  height:44px;width:0;border-radius:999px;background:var(--accent-color);
@@ -194,42 +201,98 @@ main.container{padding-top:1rem}
 .grid{gap:16px}
 .card{padding:20px;box-shadow:0 8px 26px #00000014;transition:transform .36s cubic-bezier(.22,1,.36,1),border-color .25s ease,box-shadow .3s ease,background-color .3s ease}
 .card:hover{transform:translateY(-3px);box-shadow:0 14px 32px #0002}
-.book-card{display:flex;flex-direction:column;min-height:190px}
-.book-card h3{font-size:21px;line-height:1.45}
-.book-card .book-open-button{margin-top:auto;align-self:flex-start;border-radius:999px;padding:7px 14px;font-size:13px}
-.book-card .pill{align-self:flex-start}
+.book-card{
+ display:flex;flex-direction:column;gap:18px;min-width:0;min-height:220px;
+ padding:clamp(20px,3vw,26px);border-radius:28px;
+ background:linear-gradient(145deg,color-mix(in srgb,var(--bg-card) 94%,var(--accent-color)),var(--bg-card) 58%);
+}
+.book-card-top,.book-card-footer{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.book-card-copy{display:grid;gap:5px}
+.book-card h3{font-size:clamp(19px,2.4vw,23px);line-height:1.45;overflow-wrap:anywhere}
+.book-card-author{color:var(--text-muted);font-size:14px}
+.book-category,.book-status,.book-pages,.member-card-role,.member-points{
+ display:inline-flex;align-items:center;gap:6px;max-width:100%;
+ border:1px solid var(--line);border-radius:999px;padding:5px 11px;
+ font-size:12px;font-weight:700;line-height:1.4;
+}
+.book-category{color:var(--text-main);background:var(--bg-primary)}
+.book-status{color:var(--button-text);background:var(--accent-color);border-color:transparent}
+.book-pages{color:var(--text-muted);font-weight:700}
+.book-card .book-open-button{margin:0;border-radius:999px;padding:8px 15px;font-size:13px}
+.book-card:active,.member-card:active,.profile-filter:active{transform:scale(.985)}
+.member-card{
+ display:grid;gap:18px;min-width:0;padding:clamp(20px,3vw,26px);
+ border-radius:28px;background:linear-gradient(150deg,var(--bg-card),color-mix(in srgb,var(--bg-card) 92%,var(--accent-color)));
+}
+.member-card-header{display:flex;align-items:center;gap:14px;min-width:0}
+.member-card .avatar{width:58px;height:58px;border-radius:20px;font-size:21px;background:var(--accent-glow)}
+.member-card-identity{flex:1;min-width:0}
+.member-card-identity h3{margin:0 0 3px;overflow-wrap:anywhere}
+.member-card-role{color:var(--text-muted)}
+.member-points{flex:0 0 auto;background:var(--accent-color);color:var(--button-text);border-color:transparent;font-size:13px}
+.member-card-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.member-card-stat{min-width:0;padding:11px 12px;border:1px solid var(--line);border-radius:17px;background:color-mix(in srgb,var(--bg-primary) 72%,transparent)}
+.member-card-stat span{display:block;color:var(--text-muted);font-size:11px;line-height:1.4}
+.member-card-stat b{display:block;margin-top:3px;color:var(--text-main);font-size:17px;overflow-wrap:anywhere}
+.member-book-groups{display:grid;gap:13px}
+.member-book-group{display:grid;gap:8px;min-width:0}
+.member-book-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px;font-weight:800}
+.member-book-heading b{color:var(--accent-color)}
+.member-book-list{display:flex;gap:7px;overflow-x:auto;padding:2px 1px 5px;scrollbar-width:none;overscroll-behavior-inline:contain}
+.member-book-list::-webkit-scrollbar{display:none}
+.member-book-chip{flex:0 0 auto;max-width:min(78vw,260px);display:grid;gap:2px;padding:8px 11px;border:1px solid var(--line);border-radius:15px;background:var(--bg-primary)}
+.member-book-chip b{font-size:12px;line-height:1.5;overflow-wrap:anywhere}
+.member-book-chip small{color:var(--text-muted);font-size:10px}
+.member-book-empty{padding:8px 0;color:var(--text-muted);font-size:12px}
 .profile-card{border-top:0;position:relative;overflow:hidden}
 .profile-card::before{content:"";position:absolute;inset-block:0;inset-inline-start:0;width:4px;background:linear-gradient(var(--accent-color),transparent)}
-.profile-filters{display:flex;gap:8px;overflow-x:auto;padding:3px 1px 12px;scrollbar-width:none}
+.profile-filters{display:flex;gap:8px;overflow-x:auto;padding:3px 1px 12px;scrollbar-width:none;overscroll-behavior-inline:contain}
 .profile-filters::-webkit-scrollbar{display:none}
-.profile-filter{flex:0 0 auto;background:transparent;color:var(--text-main);border-color:var(--line);border-radius:999px}
+.profile-filter{flex:0 0 auto;background:transparent;color:var(--text-main);border-color:var(--line);border-radius:999px;transition:transform .28s cubic-bezier(.22,1,.36,1),background-color .25s ease,color .25s ease}
 .profile-filter.active{background:var(--accent-color);color:var(--button-text);border-color:var(--accent-color)}
-#agentMessages{display:flex;flex-direction:column;gap:10px;min-height:220px;max-height:min(52vh,520px);padding:16px;border-radius:24px;overscroll-behavior:contain}
-.agent-message{width:min(88%,680px);margin:0;border-radius:22px;padding:14px 17px}
-.agent-message p{margin:6px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.profile-card{gap:16px;padding:clamp(20px,3vw,26px);animation:member-card-enter .35s cubic-bezier(.22,1,.36,1) both}
+@keyframes member-card-enter{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
+.profile-card .member{padding-bottom:14px;border-bottom:1px solid var(--line)}
+.profile-card .avatar{width:54px;height:54px;border-radius:19px;background:var(--accent-glow)}
+.profile-badges{gap:8px}
+.profile-badge{background:var(--bg-primary);color:var(--text-main);border-color:var(--accent-color);font-weight:700}
+.profile-stats{grid-template-columns:repeat(auto-fit,minmax(min(100%,145px),1fr));gap:10px}
+.profile-stat{padding:12px;border-radius:16px}
+.profile-stat b{font-size:16px;line-height:1.55}
+.member-card:focus-within,.book-card:focus-within{border-color:var(--accent-color);box-shadow:0 0 0 3px var(--accent-glow),0 12px 30px #0002}
+#agentMessages{display:flex;flex-direction:column;gap:10px;width:100%;min-width:0;max-width:100%;min-height:220px;max-height:min(58vh,560px);margin:14px 0;padding:clamp(12px,3vw,18px);border-radius:24px;overscroll-behavior:contain;scroll-behavior:smooth}
+.agent-message{width:min(88%,680px);min-width:0;margin:0;border-radius:22px;padding:14px 17px;overflow-wrap:anywhere}
+.agent-message p{margin:6px 0 0;white-space:pre-wrap;overflow-wrap:anywhere;word-break:normal}
 .agent-message.user{align-self:flex-start;background:var(--accent-glow);border-color:var(--accent-color)}
 .agent-message.assistant{align-self:flex-end}
 .agent-suggestions{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
-.agent-suggestion{flex:0 1 auto;padding:7px 12px;border-radius:999px;background:transparent;color:var(--text-main);border-color:var(--line);font-size:13px}
-.agent-composer{position:sticky;inset-block-end:8px;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:10px;padding:10px;border:1px solid var(--line);border-radius:24px;background:color-mix(in srgb,var(--bg-primary) 82%,transparent);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
-.agent-composer textarea{grid-column:auto;min-height:58px;max-height:150px;resize:vertical;border:0;background:transparent}
+.agent-suggestion{flex:0 1 auto;max-width:100%;padding:7px 12px;border-radius:999px;background:transparent;color:var(--text-main);border-color:var(--line);font-size:13px;text-align:start;white-space:normal}
+.agent-composer{position:sticky;inset-block-end:8px;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:10px;width:100%;min-width:0;max-width:100%;padding:10px;border:1px solid var(--line);border-radius:24px;background:color-mix(in srgb,var(--bg-primary) 88%,transparent);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
+.agent-composer textarea{grid-column:auto;width:100%;min-width:0;max-width:100%;min-height:58px;max-height:150px;resize:vertical;border:0;background:transparent}
 .agent-composer button{border-radius:999px;min-width:82px}
-.agent-typing{opacity:.72;animation:typing-pulse 1.2s ease-in-out infinite alternate}
+.agent-typing{display:flex;align-items:center;gap:8px;opacity:.82}
+.agent-typing-dots{color:var(--accent-color);letter-spacing:2px;animation:typing-pulse 1s ease-in-out infinite alternate}
 @keyframes typing-pulse{to{opacity:1}}
 #book-details{
  position:fixed;inset:auto 0 0 auto;margin:0;width:min(620px,100%);height:min(88dvh,900px);
- max-width:none;max-height:none;padding:0;overflow:hidden;border:1px solid var(--line);
+ max-width:100vw;max-height:100dvh;padding:0 0 env(safe-area-inset-bottom);overflow:hidden;border:1px solid var(--line);
  border-radius:30px 30px 0 0;background:var(--bg-primary);color:var(--text-main);
  box-shadow:0 -16px 70px #0005;
 }
 #book-details[open]{animation:sheet-enter .38s cubic-bezier(.22,1,.36,1) both}
 #book-details::backdrop{background:#050a14a8;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
 @keyframes sheet-enter{from{opacity:0;transform:translateY(26px)}to{opacity:1;transform:translateY(0)}}
-.book-details-content{height:100%;overflow:auto;padding:clamp(22px,5vw,36px);overscroll-behavior:contain}
+.book-details-content{height:100%;min-width:0;overflow:auto;padding:clamp(20px,5vw,36px);overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scrollbar-gutter:stable}
 .book-details-close{position:sticky;top:0;float:inline-end;z-index:2;width:42px;height:42px;padding:0;border-radius:50%;font-size:20px}
-.book-detail-notes{display:grid;gap:10px;margin-top:16px}
-.book-detail-note{margin:0;border-inline-start:3px solid var(--accent-color);border-radius:0 16px 16px 0}
-.book-detail-note blockquote{margin:8px 0 0;white-space:pre-wrap}
+.book-detail-overview{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:10px;margin:18px 0}
+.book-detail-meta{min-width:0;padding:12px 14px;border:1px solid var(--line);border-radius:16px;background:var(--bg-card)}
+.book-detail-meta span{display:block;color:var(--text-muted);font-size:12px}
+.book-detail-meta b{display:block;margin-top:3px;overflow-wrap:anywhere}
+.book-detail-notes{display:grid;gap:12px;min-width:0;margin-top:14px}
+.book-detail-note{min-width:0;margin:0;border-inline-start:3px solid var(--accent-color);border-radius:0 18px 18px 0}
+.book-detail-note blockquote{margin:8px 0 0;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.9}
+.book-detail-note-meta{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.book-detail-empty{padding:18px;border:1px dashed var(--line);border-radius:18px;color:var(--text-muted);text-align:center}
 .section-shortcut,.reading-quarter,.margin-note-card{border-radius:24px}
 input,select,textarea{border-radius:14px}
 button{border-radius:14px}
@@ -237,9 +300,17 @@ button{border-radius:14px}
 @media(max-width:650px){
  #tab-navbar{top:6px;width:calc(100% - 16px);max-width:100%;margin-bottom:12px}
  #tab-navbar .tab-btn{min-height:42px;padding:8px 12px;font-size:13px}
+ .tab-group-label{font-size:10px;padding-inline-start:9px}
  #tab-indicator{height:42px}
+ .member-card{gap:15px}
+ .member-card-header{gap:10px}
+ .member-card .avatar{width:52px;height:52px}
+ .member-card-stats{gap:7px}
+ .member-card-stat{padding:9px 8px;border-radius:14px}
  .agent-message{width:94%}
  .agent-composer{grid-template-columns:minmax(0,1fr) auto}
+ #book-details{width:100%;height:min(90dvh,900px);border-radius:26px 26px 0 0}
+ .book-details-content{padding:18px 16px calc(20px + env(safe-area-inset-bottom))}
 }
 @media(prefers-reduced-motion:reduce){
  *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
@@ -259,20 +330,24 @@ button{border-radius:14px}
 
 <nav id="tab-navbar" class="hidden" role="tablist" aria-label="أقسام النادي" aria-hidden="true">
 <span id="tab-indicator" aria-hidden="true"></span>
+<span class="tab-group-label" aria-hidden="true">النادي والكتب</span>
 <button class="tab-btn active" type="button" role="tab" id="tab-about" aria-controls="about" aria-selected="true" data-target="about">🏠 عن النادي</button>
 <button class="tab-btn" type="button" role="tab" id="tab-books" aria-controls="books" aria-selected="false" data-target="books">📚 المكتبة</button>
 <button class="tab-btn" type="button" role="tab" id="tab-reading-meter" aria-controls="reading-meter" aria-selected="false" data-target="reading-meter">📊 مؤشر الثلاثة أرباع</button>
-<button class="tab-btn" type="button" role="tab" id="tab-margin-notes" aria-controls="margin-notes" aria-selected="false" data-target="margin-notes">📝 حائط الهوامش</button>
 <button class="tab-btn" type="button" role="tab" id="tab-book-roulette" aria-controls="book-roulette" aria-selected="false" data-target="book-roulette">🎲 روليت الكتاب</button>
 <button class="tab-btn" type="button" role="tab" id="tab-journey" aria-controls="journey" aria-selected="false" data-target="journey">🚶 رحلة القراءة</button>
-<button class="tab-btn" type="button" role="tab" id="tab-ai-agent" aria-controls="ai-agent" aria-selected="false" data-target="ai-agent">🤖 المساعد الذكي</button>
-<button class="tab-btn" type="button" role="tab" id="tab-roles" aria-controls="roles" aria-selected="false" data-target="roles">🎭 أدوار النادي</button>
-<button class="tab-btn" type="button" role="tab" id="tab-court" aria-controls="court" aria-selected="false" data-target="court">⚖️ محكمة الكتب</button>
 <button class="tab-btn" type="button" role="tab" id="tab-add" aria-controls="add" aria-selected="false" data-target="add">➕ أضف كتاب</button>
-<button class="tab-btn" type="button" role="tab" id="tab-points" aria-controls="points" aria-selected="false" data-target="points">🏆 النقاط</button>
+<button class="tab-btn" type="button" role="tab" id="tab-rules" aria-controls="rules" aria-selected="false" data-target="rules">📜 النظام</button>
+<span class="tab-group-label" aria-hidden="true">الأعضاء والهويات</span>
 <button class="tab-btn" type="button" role="tab" id="tab-members" aria-controls="members" aria-selected="false" data-target="members">👥 الأعضاء</button>
 <button class="tab-btn" type="button" role="tab" id="tab-member-profiles" aria-controls="member-profiles" aria-selected="false" data-target="member-profiles">🪪 هويات الأعضاء</button>
-<button class="tab-btn" type="button" role="tab" id="tab-rules" aria-controls="rules" aria-selected="false" data-target="rules">📜 النظام</button>
+<button class="tab-btn" type="button" role="tab" id="tab-points" aria-controls="points" aria-selected="false" data-target="points">🏆 النقاط</button>
+<span class="tab-group-label" aria-hidden="true">النقاش والهوامش</span>
+<button class="tab-btn" type="button" role="tab" id="tab-margin-notes" aria-controls="margin-notes" aria-selected="false" data-target="margin-notes">📝 حائط الهوامش</button>
+<button class="tab-btn" type="button" role="tab" id="tab-roles" aria-controls="roles" aria-selected="false" data-target="roles">🎭 أدوار النادي</button>
+<button class="tab-btn" type="button" role="tab" id="tab-court" aria-controls="court" aria-selected="false" data-target="court">⚖️ محكمة الكتب</button>
+<span class="tab-group-label" aria-hidden="true">مساعد النادي</span>
+<button class="tab-btn" type="button" role="tab" id="tab-ai-agent" aria-controls="ai-agent" aria-selected="false" data-target="ai-agent">🤖 المساعد الذكي</button>
 </nav>
 
 <main class="container">
@@ -332,7 +407,7 @@ button{border-radius:14px}
 
 <section id="books" class="club-section" role="tabpanel" aria-labelledby="tab-books" tabindex="0">
 <div class="head"><h2>📚 مكتبة النادي</h2></div>
-<div class="panel"><div class="search-container"><input id="search" type="search" aria-label="البحث عن كتاب أو مؤلف" placeholder="ابحث عن كتاب أو مؤلف…"></div><div id="booksStatus" class="status">بنحمّل الكتب…</div></div>
+<div class="panel"><div class="search-container"><input id="search" type="search" aria-label="البحث عن كتاب أو مؤلف" placeholder="ابحث عن كتاب أو مؤلف…"></div><div id="booksStatus" class="status" role="status">بنحمّل الكتب…</div></div>
 <div id="booksGrid" class="grid" style="margin-top:14px"></div>
 </section>
 
@@ -447,12 +522,12 @@ button{border-radius:14px}
 <button class="agent-suggestion" type="button" data-agent-question="لخّصوا أبرز الاقتباسات والهوامش التي أضافها أعضاء النادي.">عصارة هوامش الأعضاء</button>
 <button class="agent-suggestion" type="button" data-agent-question="اقترحوا سؤالًا ثقافيًا يفتح نقاشًا بين أعضاء النادي الثلاثة.">سؤال للجلسة القادمة</button>
 </div>
-<div id="agentMessages" class="panel" aria-live="polite">
+<div id="agentMessages" class="panel" aria-live="polite" aria-busy="false" aria-label="محادثة مساعد النادي">
 <div class="card agent-message assistant"><b style="color:var(--gold)">3/4 AI</b><p class="meta">أهلاً بيكم! أقدر أساعدكم في تنظيم المكتبة واقتراح خطة قراءة مناسبة. اسألوني عن أي كتاب أو عن الخطوة التالية للنادي.</p></div>
 </div>
-<form id="agentForm" class="agent-composer">
-<textarea id="agentQuestion" placeholder="اكتب سؤالك للمساعد الذكي…" rows="2" maxlength="2000" required></textarea>
-<button id="agentSend" type="submit">إرسال</button>
+<form id="agentForm" class="agent-composer" aria-label="إرسال سؤال للمساعد">
+<textarea id="agentQuestion" placeholder="اكتب سؤالك للمساعد الذكي…" aria-label="سؤالك للمساعد الذكي" rows="2" maxlength="2000" required></textarea>
+<button id="agentSend" type="submit" aria-label="إرسال السؤال">إرسال</button>
 </form>
 <div id="agentStatus" class="status" role="status">المساعد يحتاج إعداد دالة Supabase ومفتاح API على الخادم قبل التشغيل.</div>
 <p class="small-note">الخصوصية: لا تكتبوا كلمات مرور أو بيانات حساسة. مفتاح الذكاء الاصطناعي لا يوضع داخل ملف HTML أبدًا.</p>
@@ -840,6 +915,7 @@ function renderCourt(){
 
 <section id="members" class="club-section" role="tabpanel" aria-labelledby="tab-members" tabindex="0">
 <div class="head"><h2>👥 أعضاء النادي</h2></div>
+<p class="meta">رفوف النادي تعكس اختيارات أعضائه ونشاطهم؛ افتحوا هويات الأعضاء لمزيد من التفاصيل.</p>
 <div id="membersGrid" class="grid">
 <div class="card meta">جارٍ تحميل الأعضاء…</div>
 </div>
@@ -896,6 +972,7 @@ let allBooks = [];
 let allMembers = [];
 let allPoints = [];
 let marginNotes = [];
+let marginNotesLoadId = 0;
 let memberProfileRows = [];
 let memberProfileStats = new Map();
 let selectedMemberProfileId = "all";
@@ -1106,6 +1183,7 @@ async function loadBooks(){
 
     allBooks=data||[];
     renderBooks(allBooks);
+    renderMemberCards();
     fillCourtBooks();
     await loadReadingProgress();
     await loadMarginNotes();
@@ -1459,33 +1537,44 @@ function renderBooks(books){
 
   grid.innerHTML=books.map(b=>`
     <article class="card book-card">
-      <h3>${esc(b.title)}</h3>
-      <div class="meta">
-        ${esc(b.author||"مؤلف غير محدد")} · ${esc(b.category||"أخرى")}
-        ${b.pages?" · "+esc(b.pages)+" صفحة":""}
+      <div class="book-card-top">
+        <span class="book-category">${esc(b.category||"أخرى")}</span>
+        <span class="book-status">${esc(b.status||"على قائمة القراءة")}</span>
       </div>
-      <span class="pill">${esc(b.status||"على قائمة القراءة")}</span>
-      ${b.notes?`<p class="meta">${esc(b.notes)}</p>`:""}
-      <button class="secondary book-open-button" type="button" data-book-id="${esc(b.id)}" aria-label="تفاصيل كتاب ${esc(b.title)}">عرض التفاصيل</button>
+      <div class="book-card-copy">
+        <h3>${esc(b.title)}</h3>
+        <div class="book-card-author">${esc(b.author||"مؤلف غير محدد")}</div>
+      </div>
+      <div class="book-card-footer">
+        <span class="book-pages">${b.pages?`${esc(b.pages)} صفحة`:"عدد الصفحات غير محدد"}</span>
+        <button class="secondary book-open-button" type="button" data-book-id="${esc(b.id)}" aria-label="تفاصيل كتاب ${esc(b.title)}">التفاصيل</button>
+      </div>
     </article>
   `).join("");
 }
 
 function renderBookDetailNotes(notes,error){
   const holder=$("bookDetailsContent").querySelector(".book-detail-notes");
+  const count=$("bookDetailNoteCount");
   if(error){
-    holder.innerHTML=`<p class="status err">تعذر تحميل الهوامش: ${esc(error.message||error)}</p>`;
+    count.textContent="تعذر التحميل";
+    holder.innerHTML=`<p class="status err" role="alert">تعذر تحميل الهوامش: ${esc(error.message||error)}</p>`;
     return;
   }
   const membersById=new Map(allMembers.map(member=>[String(member.id),member]));
   const noteLabels={quote:"اقتباس",thought:"خاطرة",critique:"نقد"};
+  count.textContent=`${notes.length} ${notes.length===1?"هامش":"هوامش"}`;
   holder.innerHTML=notes.length?notes.map(note=>{
     const member=membersById.get(String(note.member_id));
     return `<article class="panel book-detail-note">
-      <div class="meta">${esc(noteLabels[note.note_type]||"هامش")} · ${esc(member?.name||"عضو النادي")}${note.page_number?` · ص ${esc(note.page_number)}`:""}</div>
+      <div class="book-detail-note-meta">
+        <span class="pill">${esc(noteLabels[note.note_type]||"هامش")}</span>
+        <span class="meta">${esc(member?.name||"عضو النادي")}${note.page_number?` · ص ${esc(note.page_number)}`:""}</span>
+        <span class="meta">${note.created_at?new Date(note.created_at).toLocaleDateString("ar-EG"):""}</span>
+      </div>
       <blockquote>${esc(note.content)}</blockquote>
     </article>`;
-  }).join(""):'<p class="meta">لا توجد هوامش لهذا الكتاب بعد.</p>';
+  }).join(""):'<p class="book-detail-empty">لا توجد هوامش أو اقتباسات لهذا الكتاب بعد.</p>';
 }
 
 async function showBookDetails(event){
@@ -1498,11 +1587,19 @@ async function showBookDetails(event){
     <button class="secondary book-details-close" type="button" aria-label="إغلاق تفاصيل الكتاب">×</button>
     <p class="pill">${esc(book.status||"على قائمة القراءة")}</p>
     <h2 id="bookDetailsTitle">${esc(book.title)}</h2>
-    <p class="meta">${esc(book.author||"مؤلف غير محدد")} · ${esc(book.category||"أخرى")}${book.pages?` · ${esc(book.pages)} صفحة`:""}</p>
+    <div class="book-detail-overview">
+      <div class="book-detail-meta"><span>المؤلف</span><b>${esc(book.author||"مؤلف غير محدد")}</b></div>
+      <div class="book-detail-meta"><span>التصنيف</span><b>${esc(book.category||"أخرى")}</b></div>
+      <div class="book-detail-meta"><span>عدد الصفحات</span><b>${book.pages?`${esc(book.pages)} صفحة`:"غير محدد"}</b></div>
+    </div>
     ${book.notes?`<div class="panel"><h3>عن الكتاب</h3><p>${esc(book.notes)}</p></div>`:""}
     <section aria-labelledby="bookNotesHeading">
-      <div class="head"><h3 id="bookNotesHeading">هوامش الأعضاء واقتباساتهم</h3></div>
-      <div class="book-detail-notes"><p class="meta">جارٍ تحميل هوامش الكتاب…</p></div>
+      <div class="head">
+        <h3 id="bookNotesHeading">هوامش الأعضاء واقتباساتهم</h3>
+        <span id="bookDetailNoteCount" class="pill">جارٍ التحميل…</span>
+      </div>
+      <p class="meta">اقتباسات وخاطرات وآراء أعضاء النادي حول هذا الكتاب.</p>
+      <div class="book-detail-notes" aria-live="polite"><p class="book-detail-empty">جارٍ تحميل الهوامش…</p></div>
     </section>
   `;
   const dialog=$("book-details");
@@ -1603,6 +1700,8 @@ async function loadReadingProgress(){
   const view=$("readingProgressView");
   const cards=$("readingProgressCards");
   status($("readingProgressStatus"),"جارٍ تحميل تقدم القراءة…");
+  view.innerHTML='<div class="card meta">جارٍ تحميل مؤشر القراءة…</div>';
+  cards.innerHTML="";
 
   try{
     const readingBooks=allBooks.filter(book=>book.status==="قيد القراءة");
@@ -1893,6 +1992,8 @@ async function loadClubData(){
   }catch(e){
     $("leaderboard").textContent="تعذر تحميل النقاط: "+e.message;
     $("pointsHistory").textContent="تعذر تحميل السجل.";
+    $("membersGrid").innerHTML='<div class="card meta">تعذر تحميل الأعضاء والنقاط. تحقق من الاتصال ثم أعد المحاولة.</div>';
+    status($("memberProfilesStatus"),"تعذر تحميل بيانات الأعضاء: "+e.message,"err");
     console.error(e);
   }
 }
@@ -1925,16 +2026,23 @@ async function loadMarginNotes(){
   const grid=$("marginNotesGrid");
   updateMarginBookOptions();
   const selectedBookId=$("marginBookFilter").value;
+  const summary=$("marginNotesSummary");
+  const requestId=++marginNotesLoadId;
+  if(summary.dataset.bookId&&summary.dataset.bookId!==selectedBookId){
+    summary.classList.add("hidden");
+  }
   if(!allBooks.length||!selectedBookId){
     marginNotes=[];
+    summary.classList.add("hidden");
     grid.innerHTML='<div class="card meta">أضيفوا كتابًا إلى المكتبة لبدء حائط الهوامش.</div>';
     status($("marginNotesStatus"),"");
     return;
   }
 
   status($("marginNotesStatus"),"جارٍ تحميل هوامش الكتاب…");
+  grid.innerHTML='<div class="card meta" role="status">جارٍ تحميل هوامش الكتاب…</div>';
   try{
-    marginNotes=[];
+    const loadedNotes=[];
     for(let offset=0;;offset+=500){
       const {data,error}=await db.from("book_margin_notes")
         .select("id,book_id,member_id,note_type,page_number,content,created_at")
@@ -1942,19 +2050,21 @@ async function loadMarginNotes(){
         .order("created_at",{ascending:false})
         .range(offset,offset+499);
       if(error)throw error;
-      marginNotes.push(...(data||[]));
+      loadedNotes.push(...(data||[]));
       if(!data||data.length<500)break;
     }
 
     let likes=[];
-    for(let offset=0;offset<marginNotes.length;offset+=100){
-      const noteIds=marginNotes.slice(offset,offset+100).map(note=>note.id);
+    for(let offset=0;offset<loadedNotes.length;offset+=100){
+      const noteIds=loadedNotes.slice(offset,offset+100).map(note=>note.id);
       const {data,error}=await db.from("book_margin_note_likes")
         .select("note_id,member_id")
         .in("note_id",noteIds);
       if(error)throw error;
       likes.push(...(data||[]));
     }
+    if(requestId!==marginNotesLoadId)return;
+    marginNotes=loadedNotes;
 
     const membersById=new Map(allMembers.map(member=>[String(member.id),member]));
     const likesByNote=new Map();
@@ -1968,7 +2078,7 @@ async function loadMarginNotes(){
       critique:{label:"نقد لاذع 🌶️",className:"critique"}
     };
     const selectedType=$("marginTypeFilter").value;
-    const visibleNotes=marginNotes.filter(note=>!selectedType||note.note_type===selectedType);
+    const visibleNotes=loadedNotes.filter(note=>!selectedType||note.note_type===selectedType);
     grid.innerHTML=visibleNotes.length
       ?visibleNotes.map(note=>{
         const type=noteTypes[note.note_type]||{label:"هامش",className:""};
@@ -1993,7 +2103,8 @@ async function loadMarginNotes(){
       :'<div class="card meta">لا توجد هوامش بهذا النوع حتى الآن. كن أول من يكتب على الهامش ✨</div>';
     status($("marginNotesStatus"),`عُثر على ${visibleNotes.length} هامش في هذا الكتاب.`,"ok");
   }catch(error){
-    grid.innerHTML="";
+    if(requestId!==marginNotesLoadId)return;
+    grid.innerHTML='<div class="card meta">تعذر تحميل هوامش هذا الكتاب. حاولوا التحديث.</div>';
     status($("marginNotesStatus"),"تعذر تحميل الهوامش: "+error.message,"err");
     console.error("Margin notes load failed:",error);
   }
@@ -2042,6 +2153,7 @@ async function addMarginNote(event){
 
     $("marginNoteContent").value="";
     $("marginNotePage").value="";
+    $("marginNotesSummary").classList.add("hidden");
     await loadMarginNotes();
     if(rewardAdded)await loadClubData();
     status(
@@ -2109,6 +2221,7 @@ async function summarizeMarginNotes(){
     });
     if(error)throw error;
     if(typeof data?.summary!=="string")throw new Error(data?.error||"لم يصل ملخص مفهوم.");
+    if($("marginBookFilter").value!==bookId)return;
     const title=document.createElement("h3");
     title.textContent="✨ عصارة هوامش الثلاثة أرباع";
     const content=document.createElement("div");
@@ -2122,6 +2235,7 @@ async function summarizeMarginNotes(){
         ?`ملخص احتياطي مبني على ${noteCount} هامش.`
         :`خلاصة ${noteCount} هامش من «${book.title}».`;
     summary.replaceChildren(title,content,note);
+    summary.dataset.bookId=bookId;
     status(
       $("marginNotesStatus"),
       noteCount===0?"لا توجد هوامش لاستخلاص عصارة منها."
@@ -2129,6 +2243,7 @@ async function summarizeMarginNotes(){
       data.fallback?"":"ok"
     );
   }catch(error){
+    if($("marginBookFilter").value!==bookId)return;
     summary.classList.add("hidden");
     status($("marginNotesStatus"),"تعذر استخلاص العصارة: "+(error.message||error),"err");
     console.error("Margin note summary failed:",error);
@@ -2172,6 +2287,7 @@ async function loadMemberProfiles(){
   if(!memberIds.length){
     memberProfileRows=[];
     memberProfileStats=new Map();
+    renderMemberCards();
     renderMemberProfiles();
     status($("memberProfilesStatus"),"لا توجد عضويات أساسية لعرضها.");
     return;
@@ -2235,6 +2351,7 @@ async function loadMemberProfiles(){
       if(item)item.votes++;
     });
     memberProfileStats=stats;
+    renderMemberCards();
     renderMemberProfiles();
     if(!profilesResult.error){
       status(
@@ -2246,10 +2363,83 @@ async function loadMemberProfiles(){
       );
     }
   }catch(error){
+    renderMemberCards();
     renderMemberProfiles();
     status($("memberProfilesStatus"),"تعذر تحميل إحصائيات الهويات: "+error.message,"err");
     console.error("Member profile statistics load failed:",error);
   }
+}
+
+function getMemberBookCollections(member){
+  const memberId=String(member.id);
+  const shelf=allBooks.filter(book=>String(book.added_by||"")===memberId);
+  const recommendations=allPoints
+    .filter(point=>String(point.member_id)===memberId&&point.achievement_key==="book_recommendation")
+    .map(point=>allBooks.find(book=>String(book.id)===String(point.reference_id)))
+    .filter(Boolean);
+  return {shelf,recommendations:[...new Map(recommendations.map(book=>[String(book.id),book])).values()]};
+}
+
+function renderMemberBookGroups(member){
+  const {shelf,recommendations}=getMemberBookCollections(member);
+  const renderGroup=(label,books,emptyLabel)=>`
+    <div class="member-book-group">
+      <div class="member-book-heading"><span>${label}</span><b>${books.length}</b></div>
+      <div class="member-book-list">
+        ${books.length?books.slice(0,3).map(book=>`
+          <span class="member-book-chip">
+            <b>${esc(book.title||"كتاب")}</b>
+            <small>${esc(book.status||"على قائمة القراءة")}</small>
+          </span>
+        `).join(""):`<span class="member-book-empty">${emptyLabel}</span>`}
+      </div>
+    </div>
+  `;
+  return `<div class="member-book-groups">
+    ${renderGroup("كتب على رفّه",shelf,"لم يضف كتبًا إلى المكتبة بعد.")}
+    ${renderGroup("ترشيحات معتمدة",recommendations,"لا توجد ترشيحات مسجلة بعد.")}
+  </div>`;
+}
+
+function renderMemberCards(){
+  const grid=$("membersGrid");
+  if(!grid)return;
+  const members=getVisibleClubMembers();
+  if(!members.length){
+    grid.innerHTML='<div class="card meta">لا يوجد أعضاء.</div>';
+    return;
+  }
+  const activeBooks=allBooks.filter(book=>book.status==="قيد القراءة"&&Number(book.pages)>0);
+  grid.innerHTML=members.map(member=>{
+    const memberId=String(member.id);
+    const points=allPoints.filter(point=>String(point.member_id)===memberId);
+    const totalPoints=points.reduce((sum,point)=>sum+(Number(point.points)||0),0);
+    const stats=memberProfileStats.get(memberId)||{
+      notes:0,verified:0,contributions:0,votes:0,progressRatio:0
+    };
+    const activity=stats.notes+stats.verified+stats.contributions+stats.votes;
+    const progress=activeBooks.length
+      ?Math.round((stats.progressRatio/activeBooks.length)*100)
+      :null;
+    return `
+      <article class="card member-card">
+        <div class="member-card-header">
+          <div class="avatar" aria-hidden="true">${esc((member.name||"؟").charAt(0))}</div>
+          <div class="member-card-identity">
+            <h3>${esc(member.name||"عضو")}</h3>
+            <span class="member-card-role">${esc(FOUNDING_MEMBER_IDS.has(member.id)?"عضو مؤسس":member.role||"عضو النادي")}</span>
+          </div>
+          <span class="member-points">${totalPoints} نقطة</span>
+        </div>
+        <div class="member-card-stats" aria-label="نشاط ${esc(member.name||"العضو")}">
+          <div class="member-card-stat"><span>نشاط النادي</span><b>${activity}</b></div>
+          <div class="member-card-stat"><span>الهوامش</span><b>${stats.notes}</b></div>
+          <div class="member-card-stat"><span>تقدم القراءة</span><b>${progress===null?"—":`${progress}%`}</b></div>
+        </div>
+        ${renderMemberBookGroups(member)}
+      </article>
+    `;
+  }).join("");
 }
 
 function renderMemberProfiles(){
@@ -2334,6 +2524,7 @@ function renderMemberProfiles(){
           <div class="profile-stat"><span class="meta">مساهمات المحكمة</span><b>${stats.contributions} مرافعة · ${stats.votes} تصويت</b></div>
           <div class="profile-stat"><span class="meta">تقدم الكتب الجارية</span><b>${progressPercent===null?"—":`${progressPercent}%`}</b></div>
         </div>
+        ${renderMemberBookGroups(member)}
         ${canEdit?`
           <form class="member-profile-form" data-member-id="${esc(member.id)}">
             <label class="meta">نبذتك الشخصية
@@ -2419,21 +2610,7 @@ function renderClubData(){
     `).join("")
     :'<p class="meta">لا يوجد أعضاء مسجلون.</p>';
 
-  const publicMembers=getVisibleClubMembers();
-  $("membersGrid").innerHTML=publicMembers.length
-    ?publicMembers.map(m=>`
-      <div class="card member">
-        <div class="avatar">${esc((m.name||"؟").charAt(0))}</div>
-        <div>
-          <h3>${esc(m.name||"عضو")}</h3>
-          <div class="meta">${esc(FOUNDING_MEMBER_IDS.has(m.id)?"عضو مؤسس":m.role||"عضو")}</div>
-          <div class="meta">
-            ${balances.find(x=>x.id===m.id)?.total||0} نقطة
-          </div>
-        </div>
-      </div>
-    `).join("")
-    :'<div class="card meta">لا يوجد أعضاء.</div>';
+  renderMemberCards();
 
   $("pointsHistory").innerHTML=allPoints.length
     ?allPoints.slice(0,20).map(p=>{
@@ -2806,14 +2983,17 @@ db.auth.onAuthStateChange((event,session)=>{
 // =========================
 
 (async()=>{
-  const {data,error}=await db.auth.getSession();
-
-  if(error){
-    console.error(error);
+  let sessionData;
+  try{
+    const {data,error}=await db.auth.getSession();
+    if(error)throw error;
+    sessionData=data;
+  }catch(error){
+    console.error("Session restore failed:",error);
+    status($("loginStatus"),"تعذر استعادة جلسة الدخول: "+(error.message||error),"err");
     return;
   }
-
-  await showApp(data.session);
+  await showApp(sessionData.session);
 })();
 </script>
 <script>
@@ -2919,16 +3099,34 @@ $('agentForm').addEventListener('submit',async event=>{
   event.preventDefault();
   const question=$('agentQuestion').value.trim();
   if(!question)return;
-  const {data:{session}}=await db.auth.getSession();
+  let session;
+  try{
+    const {data,error}=await db.auth.getSession();
+    if(error)throw error;
+    session=data.session;
+  }catch(error){
+    console.error('3/4 agent session check failed:',error);
+    status($('agentStatus'),'تعذر التحقق من جلسة الدخول: '+(error.message||error),'err');
+    return;
+  }
   if(!session){status($('agentStatus'),'سجّل الدخول الأول عشان تستخدم المساعد.','err');return;}
   appendAgentMessage('user',question);
   agentHistory.push({role:'user',content:question});
   $('agentQuestion').value='';
   $('agentSend').disabled=true;
+  $('agentMessages').setAttribute('aria-busy','true');
   status($('agentStatus'),'المساعد بيفكر…');
   const typing=document.createElement('div');
   typing.className='card agent-message assistant agent-typing';
-  typing.textContent='3/4 AI يكتب…';
+  typing.setAttribute('role','status');
+  typing.setAttribute('aria-label','المساعد يكتب');
+  const typingLabel=document.createElement('span');
+  typingLabel.textContent='3/4 AI يكتب';
+  const typingDots=document.createElement('span');
+  typingDots.className='agent-typing-dots';
+  typingDots.setAttribute('aria-hidden','true');
+  typingDots.textContent='•••';
+  typing.append(typingLabel,typingDots);
   $('agentMessages').appendChild(typing);
   $('agentMessages').scrollTop=$('agentMessages').scrollHeight;
   try{
@@ -2945,7 +3143,10 @@ $('agentForm').addEventListener('submit',async event=>{
     typing.remove();
     console.error('3/4 agent error:',error);
     status($('agentStatus'),'المساعد مش جاهز أو حصل خطأ: '+(error.message||'راجع إعدادات Supabase.'),'err');
-  }finally{$('agentSend').disabled=false;}
+  }finally{
+    $('agentSend').disabled=false;
+    $('agentMessages').setAttribute('aria-busy','false');
+  }
 });
 $('ai-agent').addEventListener('click',event=>{
   const suggestion=event.target.closest('.agent-suggestion');

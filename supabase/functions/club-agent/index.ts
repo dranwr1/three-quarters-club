@@ -245,6 +245,79 @@ function fallbackChat(question: string): string {
   return "أهلًا بيك في نادي ثلاثة أرباع مثقف! أقدر أساعدك في ترتيب أفكار القراءة والنقاش، بس مفتاح الذكاء الاصطناعي مش متضبط حاليًا. جرّب تاني بعد إعداد GEMINI_API_KEY.";
 }
 
+const bookCategories = new Set([
+  "رواية",
+  "طب",
+  "هندسة",
+  "فلسفة",
+  "تاريخ",
+  "علم نفس",
+  "علوم",
+  "أخرى",
+]);
+
+function isBookAdditionRequest(question: string): boolean {
+  return /كتاب/u.test(question) &&
+    /أضف|أضيف|اضيف|اضف|تضيف|ضيف|ضيفوا|إضافة|اضافة|سجل|سجّل|أدرج|ادخل|أضِف/u.test(question) &&
+    !/(?:لا|مش|ما)\s*(?:عايز|أريد|اريد|محتاج).{0,20}(?:إضافة|اضافة|أضيف|اضيف|أضف|اضف)|لا\s+(?:تضف|تضيف|أضف|تسجل|تسجّل|تدرج)/u.test(question);
+}
+
+function normalizeBookText(value: string): string {
+  return value.toLowerCase()
+    .replace(/[٠-٩]/g, digit => String("٠١٢٣٤٥٦٧٨٩".indexOf(digit)))
+    .replace(/[\u064B-\u065F\u0670\u0640]/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function sanitizeSuggestedBookAction(value: unknown, question: string) {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const action = value as JsonRecord;
+  if (action.type !== "add_book" || !action.book || typeof action.book !== "object" ||
+    Array.isArray(action.book)) return null;
+
+  const book = action.book as JsonRecord;
+  if (typeof book.title !== "string") return null;
+  const title = book.title.trim();
+  if (!title || title.length > 200 ||
+    !normalizeBookText(question).includes(normalizeBookText(title))) return null;
+
+  const author = typeof book.author === "string" ? book.author.trim() : "";
+  const confirmedAuthor = author && normalizeBookText(question).includes(normalizeBookText(author))
+    ? author.slice(0, 160)
+    : null;
+  const category = typeof book.category === "string" && bookCategories.has(book.category)
+    ? book.category
+    : "أخرى";
+  const pagesMatch = normalizeBookText(question).match(
+    /(?:عدد الصفحات|عدد صفحات|صفحة|صفحات|pages|page)\s*(?:هو|هي|:)?\s*(\d{1,5})|(\d{1,5})\s*(?:صفحة|صفحات|pages|page)/u,
+  );
+  const explicitPages = Number(pagesMatch?.[1] || pagesMatch?.[2]);
+  const pages = Number.isInteger(book.pages) && Number(book.pages) > 0 &&
+      Number(book.pages) === explicitPages
+    ? Number(book.pages)
+    : null;
+  const coverUrl = typeof book.cover_url === "string" ? book.cover_url.trim() : "";
+  const mentionedCoverUrl = /غلاف|cover/iu.test(question)
+    ? question.match(/https:\/\/[^\s<>"']+/u)?.[0]
+      ?.replace(/[),.،؛!?؟]+$/u, "")
+    : undefined;
+  const confirmedCoverUrl = coverUrl && mentionedCoverUrl === coverUrl
+    ? coverUrl
+    : null;
+
+  return {
+    type: "add_book" as const,
+    book: {
+      title,
+      author: confirmedAuthor,
+      category,
+      pages,
+      cover_url: confirmedCoverUrl,
+    },
+  };
+}
+
 function fallbackQuiz(bookTitle: string, pagesRead: number, totalPages: number): string[] {
   const firstPage = Math.max(1, Math.floor((pagesRead / totalPages) * totalPages * 0.55));
   return [
@@ -715,9 +788,42 @@ Deno.serve(async (req) => {
           .map(item => `${item.role === "assistant" ? "المساعد" : "العضو"}: ${item.content.slice(0, 2000)}`)
           .join("\n")
         : "";
+      if (isBookAdditionRequest(question)) {
+        const prompt = `أنت مساعد نادي قراءة اسمه «ثلاثة أرباع مثقف». أجب بالعربية بأسلوب مثقف وخفيف الظل. لا تنفذ أي كتابة أو تعديل؛ اقترح فقط إجراء إضافة كتاب عند طلب العضو ذلك صراحة.
+أعد JSON صالحًا فقط بالشكل {"answer":"...","suggested_action":null} أو {"answer":"...","suggested_action":{"type":"add_book","book":{"title":"...","author":null,"category":"أخرى","pages":null,"cover_url":null}}}.
+أنشئ مقترحًا فقط إذا كان عنوان الكتاب مذكورًا بوضوح في سؤال العضو. أعد كل معلومة غير المذكورة صراحة كـ null، خصوصًا المؤلف وعدد الصفحات ورابط الغلاف؛ لا تخمّن ولا تبحث خارجيًا. التصنيف أحد القيم: رواية، طب، هندسة، فلسفة، تاريخ، علم نفس، علوم، أخرى. اطلب من العضو توضيح العنوان إذا لم يكن محددًا. لا تُرجع أي إجراء آخر.
+${history ? `سياق المحادثة:\n${history}\n` : ""}سؤال العضو: ${question}`;
+        const generated = await askModel(prompt, true);
+        if (!generated) {
+          return json({
+            answer: fallbackChat(question),
+            fallback: true,
+            suggested_action: null,
+          });
+        }
+        let response: JsonRecord;
+        try {
+          response = decodeModelJson(generated);
+        } catch (error) {
+          console.error("club-agent returned an invalid book proposal response:", error);
+          throw new RequestError("تعذر تجهيز مقترح كتاب منظم؛ حاول مرة أخرى.", 502);
+        }
+        if (typeof response.answer !== "string" || !response.answer.trim()) {
+          throw new RequestError("لم تصل إجابة مفهومة من المساعد؛ حاول مرة أخرى.", 502);
+        }
+        return json({
+          answer: response.answer.slice(0, 4000),
+          fallback: false,
+          suggested_action: sanitizeSuggestedBookAction(response.suggested_action, question),
+        });
+      }
       const prompt = `أنت مساعد نادي قراءة اسمه «ثلاثة أرباع مثقف». أجب بالعربية بأسلوب مثقف، خفيف الظل، وساخر قليلًا باحترام. لا تدّعِ الوصول إلى بيانات المكتبة أو معرفة تفاصيل كتاب لم تُذكر لك. ${history ? `سياق المحادثة:\n${history}\n` : ""}سؤال العضو: ${question}`;
       const answer = await askModel(prompt);
-      return json({ answer: answer || fallbackChat(question), fallback: !answer });
+      return json({
+        answer: answer || fallbackChat(question),
+        fallback: !answer,
+        suggested_action: null,
+      });
     }
 
     const admin = getServiceClient();

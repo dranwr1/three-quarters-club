@@ -1003,7 +1003,7 @@ function renderCourt(){
 <input id="title" placeholder="اسم الكتاب *" required>
 <input id="author" placeholder="اسم المؤلف">
 <select id="category">
-<option>رواية</option><option>طب</option><option>هندسة</option><option>فلسفة</option><option>تاريخ</option><option>علم نفس</option><option>علوم</option><option>أخرى</option>
+<option>رواية</option><option>طب</option><option>هندسة</option><option>فلسفة</option><option>تاريخ</option><option>علم نفس</option><option>علوم</option><option>تطوير ذات / تنمية بشرية</option><option>أخرى</option>
 </select>
 <input id="pages" type="number" min="1" placeholder="عدد الصفحات">
 <select id="bookStatus">
@@ -3791,7 +3791,7 @@ function showAgentActionPreview(action){
   pendingBookProposal={
     title:book.title.trim(),
     author:typeof book.author==="string"&&book.author.trim()?book.author.trim():null,
-    category:["رواية","طب","هندسة","فلسفة","تاريخ","علم نفس","علوم","أخرى"].includes(book.category)
+    category:["رواية","طب","هندسة","فلسفة","تاريخ","علم نفس","علوم","تطوير ذات / تنمية بشرية","أخرى"].includes(book.category)
       ?book.category
       :"أخرى",
     pages:Number.isInteger(book.pages)&&book.pages>0?book.pages:null,

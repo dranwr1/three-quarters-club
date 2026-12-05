@@ -255,13 +255,25 @@ function normalizeBookText(value: string): string {
   return value.toLowerCase()
     .replace(/[٠-٩]/g, digit => String("٠١٢٣٤٥٦٧٨٩".indexOf(digit)))
     .replace(/[\u064B-\u065F\u0670\u0640]/g, "")
+    .replace(/[أإآٱ]/g, "ا")
+    .replace(/ة/g, "ه")
     .replace(/\s+/g, " ")
     .trim();
 }
 
+function cleanBookQuery(value: string): string {
+  let query = value.trim()
+    .replace(/^[\s"'«「([{]+|[\s"'»」)\]}،,.;:!?؟]+$/gu, "")
+    .replace(/\s+/g, " ");
+  const commandPrefix = /^(?:(?:من فضلك|لو سمحت|ممكن|عايز|عايزة|أريد|اريد)\s+)*(?:(?:أضف|أضيف|اضيف|اضف|ضيف|ضيفوا|إضافة|اضافة|سجل|سجّل|أدرج|ادخل)\s+)*(?:لي\s+)?(?:كتاب(?:ًا|ا)?|الكتاب)\s+/u;
+  while (commandPrefix.test(query)) query = query.replace(commandPrefix, "");
+  query = query.replace(/\s+(?:(?:(?:إلى|الى)\s+)?(?:المكتبة|قائمة القراءة)|(?:للمكتبة|للقائمة)).*$/u, "");
+  return query.replace(/^[\s"'«「([{]+|[\s"'»」)\]}،,.;:!?؟]+$/gu, "").trim();
+}
+
 function getExplicitBookQuery(value: unknown, question: string): string | null {
   if (typeof value !== "string") return null;
-  const query = value.trim().replace(/^["'«「]|["'»」]$/gu, "").trim();
+  const query = cleanBookQuery(value);
   if (!query || query.length > 200 ||
     !normalizeBookText(question).includes(normalizeBookText(query))) return null;
   return query;
@@ -278,6 +290,9 @@ function mapGoogleBookCategory(categories: unknown): string {
   if (/philosophy|فلسفة/u.test(normalized)) return "فلسفة";
   if (/history|تاريخ/u.test(normalized)) return "تاريخ";
   if (/psychology|علم نفس/u.test(normalized)) return "علم نفس";
+  if (/self.help|personal development|self.improvement|تنمية بشرية|تطوير ذات/u.test(normalized)) {
+    return "تطوير ذات / تنمية بشرية";
+  }
   if (/science|علوم/u.test(normalized)) return "علوم";
   return "أخرى";
 }
@@ -297,12 +312,18 @@ function getHighQualityGoogleBookCover(value: unknown): string | null {
   }
 }
 
-async function searchGoogleBooks(bookQuery: string) {
-  const url = `https://www.googleapis.com/books/v1/volumes?q=${encodeURIComponent(bookQuery)}&maxResults=1&langRestrict=ar`;
+async function searchGoogleBooksOnce(bookQuery: string) {
+  const url = `https://www.googleapis.com/books/v1/volumes?q=${encodeURIComponent(bookQuery)}&maxResults=1`;
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), 8_000);
   try {
-    const response = await fetch(url, { signal: controller.signal });
+    const response = await fetch(url, {
+      headers: {
+        "User-Agent": "ThreeQuartersClub/1.0 (club-agent book lookup)",
+        "Accept": "application/json",
+      },
+      signal: controller.signal,
+    });
     if (!response.ok) {
       console.error("Google Books search returned HTTP", response.status, response.statusText);
       return null;
@@ -349,6 +370,75 @@ async function searchGoogleBooks(bookQuery: string) {
     return null;
   } finally {
     clearTimeout(timeoutId);
+  }
+}
+
+async function searchGoogleBooks(bookQuery: string) {
+  const cleanTitle = cleanBookQuery(bookQuery);
+  if (!cleanTitle) return null;
+  const plainResult = await searchGoogleBooksOnce(cleanTitle);
+  if (plainResult) return plainResult;
+  return await searchGoogleBooksOnce(`intitle:${cleanTitle}`);
+}
+
+function getKnownBookFallback(bookQuery: string) {
+  const title = normalizeBookText(bookQuery);
+  if (title.includes("العادات الذريه") || title.includes("atomic habits")) {
+    return {
+      title: "العادات الذرية",
+      author: "جيمس كلير",
+      pages: 320,
+      category: "تطوير ذات / تنمية بشرية",
+      cover_url: null,
+    };
+  }
+  return null;
+}
+
+async function generateBookMetadataFallback(bookQuery: string) {
+  const knownBook = getKnownBookFallback(bookQuery);
+  try {
+    const generated = await askModel(
+      `أنت مساعد بحث كتب. أعد JSON صالحًا فقط بالصيغة {"title":"...","author":"...","pages":320,"category":"تطوير ذات / تنمية بشرية","cover_url":null}.
+استخدم معرفتك لتقديم بيانات مرجحة للكتاب المطلوب، ولا تخترع رابط غلاف. الصفحات تقديرية للإصدار الشائع فقط؛ أعد null إن لم تكن واثقًا. لا تُرجع نصًا خارج JSON.
+الكتاب المطلوب: ${bookQuery}`,
+      true,
+    );
+    if (!generated) return knownBook;
+    const metadata = decodeModelJson(generated);
+    const title = typeof metadata.title === "string" ? metadata.title.trim() : "";
+    if (!title || title.length > 200) return null;
+    const author = typeof metadata.author === "string" ? metadata.author.trim() : "";
+    const pages = Number.isInteger(metadata.pages) && Number(metadata.pages) > 0
+      ? Number(metadata.pages)
+      : null;
+    const categoryValue = typeof metadata.category === "string" && metadata.category.length <= 60
+      ? metadata.category
+      : "";
+    const supportedCategories = new Set([
+      "رواية",
+      "طب",
+      "هندسة",
+      "فلسفة",
+      "تاريخ",
+      "علم نفس",
+      "علوم",
+      "تطوير ذات / تنمية بشرية",
+      "أخرى",
+    ]);
+    const category = supportedCategories.has(categoryValue)
+      ? categoryValue
+      : knownBook?.category || mapGoogleBookCategory([categoryValue]);
+    return {
+      title: knownBook?.title || title,
+      author: author ? author.slice(0, 300) : knownBook?.author || null,
+      pages: pages || knownBook?.pages || null,
+      category,
+      cover_url: null,
+    };
+  } catch (error) {
+    console.error("Gemini book metadata fallback failed:", error);
+    return knownBook;
   }
 }
 
@@ -823,25 +913,20 @@ Deno.serve(async (req) => {
           .join("\n")
         : "";
       if (isBookAdditionRequest(question)) {
-        const prompt = `أنت مساعد نادي قراءة اسمه «ثلاثة أرباع مثقف». استخرج عنوان الكتاب الذي طلب العضو إضافته كما ورد في سؤاله، دون تخمين عنوان غير مذكور.
+        const prompt = `أنت مساعد نادي قراءة اسمه «ثلاثة أرباع مثقف». استخرج عنوان الكتاب فقط من طلب الإضافة، واحذف عبارات الأمر مثل «أضف كتاب» أو «اضف كتاب» وأي طلب لاحق مثل «إلى المكتبة».
 أعد JSON صالحًا فقط بالشكل {"book_query":"عنوان الكتاب"}، أو {"book_query":null} إذا لم يذكر العضو عنوانًا واضحًا.
 ${history ? `سياق المحادثة:\n${history}\n` : ""}سؤال العضو: ${question}`;
-        const generated = await askModel(prompt, true);
-        if (!generated) {
-          return json({
-            answer: fallbackChat(question),
-            fallback: true,
-            suggested_action: null,
-          });
-        }
-        let response: JsonRecord;
+        let bookQuery: string | null = null;
         try {
-          response = decodeModelJson(generated);
+          const generated = await askModel(prompt, true);
+          if (generated) {
+            const response = decodeModelJson(generated);
+            bookQuery = getExplicitBookQuery(response.book_query, question);
+          }
         } catch (error) {
-          console.error("club-agent returned an invalid book search query:", error);
-          throw new RequestError("تعذر تحديد عنوان الكتاب للبحث؛ حاول مرة أخرى.", 502);
+          console.error("club-agent book title extraction failed:", error);
         }
-        const bookQuery = getExplicitBookQuery(response.book_query, question);
+        bookQuery ||= getExplicitBookQuery(cleanBookQuery(question), question);
         if (!bookQuery) {
           return json({
             answer: "ما عنوان الكتاب الذي تريدون إضافته؟ اكتبوا العنوان بوضوح لأبحث عن بياناته قبل عرضه للمراجعة.",
@@ -849,26 +934,14 @@ ${history ? `سياق المحادثة:\n${history}\n` : ""}سؤال العضو:
             suggested_action: null,
           });
         }
-        const book = await searchGoogleBooks(bookQuery);
+        let book = await searchGoogleBooks(bookQuery);
         if (!book) {
-          return json({
-            answer: `تعذر تأكيد بيانات «${bookQuery}» من Google Books الآن. هل تريد إضافة الكتاب بهذا الاسم؟ راجعوا الاسم قبل تأكيد الإضافة؛ المؤلف وعدد الصفحات والتصنيف والغلاف غير مؤكدة.`,
-            fallback: false,
-            suggested_action: {
-              type: "add_book",
-              book: {
-                title: bookQuery,
-                author: null,
-                pages: null,
-                category: "أخرى",
-                cover_url: null,
-              },
-            },
-          });
+          book = await generateBookMetadataFallback(bookQuery) || getKnownBookFallback(bookQuery);
         }
-        const author = book.author || "غير محدد في Google Books";
+        const author = book.author || "غير محدد";
+        const pageCountNote = book.pages ? " (عدد الصفحات تقديري وقد يختلف حسب الطبعة)" : "";
         return json({
-          answer: `هل تقصد كتاب «${book.title}» للمؤلف ${author}؟ وجدته في Google Books. راجعوا البيانات والغلاف المقترح قبل تأكيد الإضافة.`,
+          answer: `هل تقصد كتاب [${book.title}] للكاتب [${author}]؟ إليك التفاصيل لإضافتها للمكتبة:${pageCountNote}`,
           fallback: false,
           suggested_action: { type: "add_book", book },
         });

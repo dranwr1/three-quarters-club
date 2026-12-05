@@ -2,8 +2,15 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>3/4 | ثلاثة أرباع مثقف</title>
+<meta name="theme-color" id="theme-color" content="#0a0f1d">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="ثلاثة أرباع مثقف">
+<link rel="manifest" href="./manifest.json">
+<link rel="icon" type="image/svg+xml" href="./icon.svg">
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Amiri:wght@700&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
@@ -283,43 +290,59 @@ main.container{padding-top:1rem}
 .profile-stat{padding:12px;border-radius:16px}
 .profile-stat b{font-size:16px;line-height:1.55}
 .member-card:focus-within,.book-card:focus-within{border-color:var(--accent-color);box-shadow:0 0 0 3px var(--accent-glow),0 12px 30px #0002}
-#agentMessages{display:flex;flex-direction:column;gap:10px;width:100%;min-width:0;max-width:100%;min-height:220px;max-height:min(58vh,560px);margin:14px 0;padding:clamp(12px,3vw,18px);border-radius:24px;overscroll-behavior:contain;scroll-behavior:smooth}
-.agent-message{width:min(88%,680px);min-width:0;margin:0;border-radius:22px;padding:14px 17px;overflow-wrap:anywhere}
+#agentMessages{display:flex;flex:1 1 auto;flex-direction:column;gap:12px;width:100%;min-width:0;max-width:100%;min-height:0;margin:0;padding:clamp(12px,3vw,18px);overflow-y:auto;border-radius:24px;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scroll-behavior:smooth}
+.agent-chat-shell{display:flex;flex-direction:column;gap:10px;width:100%;min-width:0;height:min(68dvh,720px);min-height:min(420px,68dvh);margin-top:14px}
+.agent-message{width:min(88%,680px);min-width:0;margin:0;border-radius:22px;padding:14px 17px;overflow-wrap:anywhere;box-shadow:0 6px 20px #0000000c}
 .agent-message p{margin:6px 0 0;white-space:pre-wrap;overflow-wrap:anywhere;word-break:normal}
-.agent-message.user{align-self:flex-start;background:var(--accent-glow);border-color:var(--accent-color)}
-.agent-message.assistant{align-self:flex-end}
+.agent-message.user{align-self:flex-start;background:color-mix(in srgb,var(--accent-color) 13%,var(--bg-card));border-color:color-mix(in srgb,var(--accent-color) 50%,var(--line))}
+.agent-message.user p{color:var(--text-primary)}
+.agent-message.assistant{align-self:flex-end;background:var(--bg-card)}
+.agent-message.assistant p{color:var(--text-secondary)}
+.agent-message-label{display:inline-flex;padding:3px 9px;border-radius:999px;background:var(--accent-glow);color:var(--accent-color);font-size:12px}
 .agent-suggestions{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
-.agent-suggestion{flex:0 1 auto;max-width:100%;padding:7px 12px;border-radius:999px;background:transparent;color:var(--text-main);border-color:var(--line);font-size:13px;text-align:start;white-space:normal}
-.agent-composer{position:sticky;inset-block-end:8px;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:10px;width:100%;min-width:0;max-width:100%;padding:10px;border:1px solid var(--line);border-radius:24px;background:color-mix(in srgb,var(--bg-primary) 88%,transparent);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
-.agent-composer textarea{grid-column:auto;width:100%;min-width:0;max-width:100%;min-height:58px;max-height:150px;resize:vertical;border:0;background:transparent}
+.agent-suggestion{flex:0 1 auto;max-width:100%;min-height:42px;padding:8px 14px;border-radius:999px;background:var(--bg-card);color:var(--text-main);border-color:var(--line);font-size:13px;text-align:start;white-space:normal;transition:transform .2s ease,border-color .2s ease,background-color .2s ease}
+.agent-suggestion:hover:not(:disabled){transform:translateY(-1px);border-color:var(--accent-color);background:var(--accent-glow)}
+.agent-composer{position:sticky;inset-block-end:0;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:10px;width:100%;min-width:0;max-width:100%;padding:9px;border:1px solid color-mix(in srgb,var(--line) 78%,transparent);border-radius:24px;background:color-mix(in srgb,var(--bg-primary) 94%,transparent);box-shadow:0 8px 24px #0002;-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
+.agent-composer textarea{grid-column:auto;width:100%;min-width:0;max-width:100%;min-height:48px;max-height:120px;resize:vertical;border:0;background:transparent}
 .agent-composer button{border-radius:999px;min-width:82px}
-.agent-typing{display:flex;align-items:center;gap:8px;opacity:.82}
-.agent-typing-dots{color:var(--accent-color);letter-spacing:2px;animation:typing-pulse 1s ease-in-out infinite alternate}
+.agent-typing{display:flex;align-items:center;gap:10px;opacity:1;border-color:color-mix(in srgb,var(--accent-color) 30%,var(--line))}
+.agent-typing-dots{color:var(--accent-color);letter-spacing:3px;animation:typing-pulse 1s ease-in-out infinite alternate}
 @keyframes typing-pulse{to{opacity:1}}
+#agentStatus{flex:0 0 auto;min-height:24px;margin:0 4px}
 #book-details{
  position:fixed;inset:auto 0 0 auto;margin:0;width:min(620px,100%);height:min(88dvh,900px);
  max-width:100vw;max-height:100dvh;padding:0 0 env(safe-area-inset-bottom);overflow:hidden;border:1px solid var(--line);
  border-radius:30px 30px 0 0;background:var(--bg-primary);color:var(--text-main);
- box-shadow:0 -16px 70px #0005;
+ box-shadow:0 -16px 70px #0005;overscroll-behavior:contain;
 }
 #book-details[open]{animation:sheet-enter .38s cubic-bezier(.22,1,.36,1) both}
-#book-details::backdrop{background:#050a14a8;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+#book-details::backdrop{background:#050a1499;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);animation:backdrop-enter .25s ease both}
 @keyframes sheet-enter{from{opacity:0;transform:translateY(26px)}to{opacity:1;transform:translateY(0)}}
+@keyframes backdrop-enter{from{opacity:0}to{opacity:1}}
 .book-details-content{height:100%;min-width:0;overflow:auto;padding:clamp(20px,5vw,36px);overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scrollbar-gutter:stable}
-.book-details-close{position:sticky;top:0;float:inline-end;z-index:2;width:42px;height:42px;padding:0;border-radius:50%;font-size:20px}
+.book-details-close{position:sticky;top:0;float:inline-end;z-index:2;width:46px;height:46px;padding:0;border-radius:50%;font-size:22px}
+.book-details-title{clear:both;padding-top:8px;font-size:clamp(25px,6vw,34px);line-height:1.45;overflow-wrap:anywhere}
 .book-detail-overview{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:10px;margin:18px 0}
-.book-detail-meta{min-width:0;padding:12px 14px;border:1px solid var(--line);border-radius:16px;background:var(--bg-card)}
+.book-detail-meta{min-width:0;padding:15px;border:1px solid var(--line);border-radius:18px;background:var(--bg-card);box-shadow:0 5px 16px #0000000c}
 .book-detail-meta span{display:block;color:var(--text-muted);font-size:12px}
 .book-detail-meta b{display:block;margin-top:3px;overflow-wrap:anywhere}
 .book-detail-notes{display:grid;gap:12px;min-width:0;margin-top:14px}
-.book-detail-note{min-width:0;margin:0;border-inline-start:3px solid var(--accent-color);border-radius:0 18px 18px 0}
-.book-detail-note blockquote{margin:8px 0 0;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.9}
+.book-detail-note{min-width:0;margin:0;padding:16px;border-inline-start:3px solid var(--accent-color);border-radius:0 18px 18px 0}
+.book-detail-note blockquote{margin:10px 0 0;white-space:pre-wrap;overflow-wrap:anywhere;line-height:2;font-size:15px}
 .book-detail-note-meta{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
-.book-detail-empty{padding:18px;border:1px dashed var(--line);border-radius:18px;color:var(--text-muted);text-align:center}
+.book-detail-empty{display:flex;align-items:center;justify-content:center;gap:10px;min-height:100px;padding:20px;border:1px dashed var(--line);border-radius:18px;color:var(--text-muted);text-align:center}
+.book-detail-spinner{width:20px;height:20px;flex:0 0 auto;border:2px solid color-mix(in srgb,var(--accent-color) 22%,transparent);border-top-color:var(--accent-color);border-radius:50%;animation:detail-spin .8s linear infinite}
+@keyframes detail-spin{to{transform:rotate(360deg)}}
+.book-detail-about{padding:18px;border-radius:20px}
+.book-detail-about h3{margin-top:0}
 .section-shortcut,.reading-quarter,.margin-note-card{border-radius:24px}
 input,select,textarea{border-radius:14px}
 button{border-radius:14px}
-@media(min-width:700px){#book-details{inset:0 0 0 auto;width:min(560px,92vw);height:100dvh;border-radius:30px 0 0 30px}}
+@media(min-width:700px){
+ #book-details{inset:0 0 0 auto;width:min(560px,92vw);height:100dvh;border-radius:30px 0 0 30px}
+ #book-details[open]{animation:sheet-enter-side .38s cubic-bezier(.22,1,.36,1) both}
+}
+@keyframes sheet-enter-side{from{opacity:0;transform:translateX(26px)}to{opacity:1;transform:translateX(0)}}
 @media(max-width:650px){
  #tab-navbar{
   position:fixed;inset-inline:12px;inset-block-end:calc(84px + env(safe-area-inset-bottom));
@@ -352,6 +375,10 @@ button{border-radius:14px}
  .member-card-stats{gap:7px}
  .member-card-stat{padding:9px 8px;border-radius:14px}
  .agent-message{width:94%}
+ .agent-chat-shell{height:min(68dvh,620px);min-height:min(360px,68dvh)}
+ .agent-composer{gap:6px;padding:7px;border-radius:20px}
+ .agent-composer textarea{padding:9px;min-height:46px}
+ .agent-composer button{min-width:68px;padding-inline:12px}
  .agent-composer{grid-template-columns:minmax(0,1fr) auto}
  #book-details{width:100%;height:min(90dvh,900px);border-radius:26px 26px 0 0}
  .book-details-content{padding:18px 16px calc(20px + env(safe-area-inset-bottom))}
@@ -565,13 +592,14 @@ button{border-radius:14px}
 <div class="head"><h2>🤖 مساعد 3/4 الذكي</h2></div>
 <div class="panel">
 <p class="meta">أمين مكتبة النادي: اسأله عن الكتب، التصنيفات، خطة القراءة، أو ملخص تقدم المكتبة. النسخة الأولى للقراءة والتحليل والاقتراح فقط؛ لا تعدّل بيانات النادي من تلقاء نفسها.</p>
-<div class="agent-suggestions" role="group" aria-label="اقتراحات لبدء المحادثة">
+<div class="agent-suggestions" role="group" aria-label="اقتراحات لبدء المحادثة" aria-controls="agentMessages">
 <button class="agent-suggestion" type="button" data-agent-question="رشّحوا لنا كتابًا من المكتبة يناسب جلسة النقاش القادمة.">ترشيح كتاب للنقاش</button>
 <button class="agent-suggestion" type="button" data-agent-question="لخّصوا أبرز الاقتباسات والهوامش التي أضافها أعضاء النادي.">عصارة هوامش الأعضاء</button>
 <button class="agent-suggestion" type="button" data-agent-question="اقترحوا سؤالًا ثقافيًا يفتح نقاشًا بين أعضاء النادي الثلاثة.">سؤال للجلسة القادمة</button>
 </div>
-<div id="agentMessages" class="panel" aria-live="polite" aria-busy="false" aria-label="محادثة مساعد النادي">
-<div class="card agent-message assistant"><b style="color:var(--gold)">3/4 AI</b><p class="meta">أهلاً بيكم! أقدر أساعدكم في تنظيم المكتبة واقتراح خطة قراءة مناسبة. اسألوني عن أي كتاب أو عن الخطوة التالية للنادي.</p></div>
+<div class="agent-chat-shell">
+<div id="agentMessages" class="panel" role="log" aria-live="polite" aria-relevant="additions" aria-busy="false" aria-label="محادثة مساعد النادي">
+<div class="card agent-message assistant"><b class="agent-message-label">3/4 AI</b><p>أهلاً بيكم! أقدر أساعدكم في تنظيم المكتبة واقتراح خطة قراءة مناسبة. اسألوني عن أي كتاب أو عن الخطوة التالية للنادي.</p></div>
 </div>
 <form id="agentForm" class="agent-composer" aria-label="إرسال سؤال للمساعد">
 <textarea id="agentQuestion" placeholder="اكتب سؤالك للمساعد الذكي…" aria-label="سؤالك للمساعد الذكي" rows="2" maxlength="2000" required></textarea>
@@ -579,6 +607,7 @@ button{border-radius:14px}
 </form>
 <div id="agentStatus" class="status" role="status">المساعد يحتاج إعداد دالة Supabase ومفتاح API على الخادم قبل التشغيل.</div>
 <p class="small-note">الخصوصية: لا تكتبوا كلمات مرور أو بيانات حساسة. مفتاح الذكاء الاصطناعي لا يوضع داخل ملف HTML أبدًا.</p>
+</div>
 </div>
 </section>
 
@@ -998,7 +1027,7 @@ function renderCourt(){
 </div>
 </main>
 
-<dialog id="book-details" aria-labelledby="bookDetailsTitle">
+<dialog id="book-details" aria-labelledby="bookDetailsTitle" aria-modal="true">
   <div id="bookDetailsContent" class="book-details-content"></div>
 </dialog>
 
@@ -1143,11 +1172,13 @@ try{
 }
 if(savedTheme==="light"){
   document.documentElement.dataset.theme="light";
+  $("theme-color").content="#f0f4f8";
   themeToggle.textContent="🌙 الوضع الليلي";
   themeToggle.setAttribute("aria-label","تفعيل الوضع الليلي");
   themeToggle.setAttribute("aria-pressed","false");
 }else{
   document.documentElement.dataset.theme="dark";
+  $("theme-color").content="#0a0f1d";
   themeToggle.textContent="☀️ الوضع النهاري";
   themeToggle.setAttribute("aria-label","تفعيل الوضع النهاري");
   themeToggle.setAttribute("aria-pressed","true");
@@ -1155,6 +1186,7 @@ if(savedTheme==="light"){
 themeToggle.addEventListener("click",()=>{
   const isDark=document.documentElement.dataset.theme!=="dark";
   document.documentElement.dataset.theme=isDark?"dark":"light";
+  $("theme-color").content=isDark?"#0a0f1d":"#f0f4f8";
   themeToggle.textContent=isDark?"☀️ الوضع النهاري":"🌙 الوضع الليلي";
   themeToggle.setAttribute("aria-label",isDark?"تفعيل الوضع النهاري":"تفعيل الوضع الليلي");
   themeToggle.setAttribute("aria-pressed",String(isDark));
@@ -1651,6 +1683,7 @@ function renderBooks(books){
 function renderBookDetailNotes(notes,error){
   const holder=$("bookDetailsContent").querySelector(".book-detail-notes");
   const count=$("bookDetailNoteCount");
+  holder.setAttribute("aria-busy","false");
   if(error){
     count.textContent="تعذر التحميل";
     holder.innerHTML=`<p class="status err" role="alert">تعذر تحميل الهوامش: ${esc(error.message||error)}</p>`;
@@ -1681,20 +1714,22 @@ async function showBookDetails(event){
   $("bookDetailsContent").innerHTML=`
     <button class="secondary book-details-close" type="button" aria-label="إغلاق تفاصيل الكتاب">×</button>
     <p class="pill">${esc(book.status||"على قائمة القراءة")}</p>
-    <h2 id="bookDetailsTitle">${esc(book.title)}</h2>
+    <h2 id="bookDetailsTitle" class="book-details-title">${esc(book.title||"كتاب")}</h2>
     <div class="book-detail-overview">
       <div class="book-detail-meta"><span>المؤلف</span><b>${esc(book.author||"مؤلف غير محدد")}</b></div>
       <div class="book-detail-meta"><span>التصنيف</span><b>${esc(book.category||"أخرى")}</b></div>
       <div class="book-detail-meta"><span>عدد الصفحات</span><b>${book.pages?`${esc(book.pages)} صفحة`:"غير محدد"}</b></div>
     </div>
-    ${book.notes?`<div class="panel"><h3>عن الكتاب</h3><p>${esc(book.notes)}</p></div>`:""}
+    ${book.notes?`<div class="panel book-detail-about"><h3>عن الكتاب</h3><p>${esc(book.notes)}</p></div>`:""}
     <section aria-labelledby="bookNotesHeading">
       <div class="head">
         <h3 id="bookNotesHeading">هوامش الأعضاء واقتباساتهم</h3>
         <span id="bookDetailNoteCount" class="pill">جارٍ التحميل…</span>
       </div>
       <p class="meta">اقتباسات وخاطرات وآراء أعضاء النادي حول هذا الكتاب.</p>
-      <div class="book-detail-notes" aria-live="polite"><p class="book-detail-empty">جارٍ تحميل الهوامش…</p></div>
+      <div class="book-detail-notes" aria-live="polite" aria-busy="true">
+        <p class="book-detail-empty" role="status"><span class="book-detail-spinner" aria-hidden="true"></span><span>جارٍ تحميل الهوامش والاقتباسات…</span></p>
+      </div>
     </section>
   `;
   const dialog=$("book-details");
@@ -3185,7 +3220,7 @@ function appendAgentMessage(role, content){
   const wrap=document.createElement('div');
   wrap.className=`card agent-message ${role==='assistant'?'assistant':'user'}`;
   const label=document.createElement('b');
-  label.style.color='var(--gold)';
+  label.className='agent-message-label';
   label.textContent=role==='assistant'?'3/4 AI':'أنت';
   const body=document.createElement('p');
   body.className='meta';
@@ -3228,6 +3263,7 @@ $('agentForm').addEventListener('submit',async event=>{
   typing.setAttribute('role','status');
   typing.setAttribute('aria-label','المساعد يكتب');
   const typingLabel=document.createElement('span');
+  typingLabel.className='agent-message-label';
   typingLabel.textContent='3/4 AI يكتب';
   const typingDots=document.createElement('span');
   typingDots.className='agent-typing-dots';
@@ -3259,8 +3295,14 @@ $('ai-agent').addEventListener('click',event=>{
   const suggestion=event.target.closest('.agent-suggestion');
   if(!suggestion)return;
   $('agentQuestion').value=suggestion.dataset.agentQuestion||'';
-  $('agentQuestion').focus();
+  $('agentForm').requestSubmit();
 });
+
+if("serviceWorker" in navigator&&(location.protocol==="https:"||location.hostname==="localhost")){
+  navigator.serviceWorker.register("./sw.js").catch(error=>{
+    console.warn("Service worker registration failed:",error);
+  });
+}
 
 </script>
 </body>

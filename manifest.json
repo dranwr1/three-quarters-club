@@ -1,0 +1,22 @@
+{
+  "id": "./",
+  "name": "ثلاثة أرباع مثقف",
+  "short_name": "ثلاثة أرباع",
+  "description": "نادي قراءة يجمع الكتب والنقاشات وأعضاء ثلاثة أرباع مثقف.",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0a0f1d",
+  "theme_color": "#0a0f1d",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

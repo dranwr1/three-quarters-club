@@ -233,6 +233,23 @@ main.container{padding-top:1rem}
 .book-cover::after{content:"";position:absolute;inset:10px;border:1px solid color-mix(in srgb,var(--text-primary) 22%,transparent);border-radius:12px}
 .book-cover-image{position:absolute;inset:0;z-index:1;width:100%;height:100%;object-fit:cover}
 .book-cover-mark{display:grid;place-items:center;width:36px;height:36px;border:1px solid color-mix(in srgb,var(--accent-color) 55%,var(--line));border-radius:50%;background:color-mix(in srgb,var(--bg-primary) 48%,transparent);color:var(--text-primary);font:800 11px Cairo,system-ui}
+.book-detail-cover{display:grid;grid-template-columns:minmax(110px,180px) minmax(0,1fr);align-items:start;gap:16px;margin:18px 0}
+.book-detail-cover img{display:block;width:100%;max-height:270px;aspect-ratio:2/3;object-fit:contain;overflow:hidden;border:1px solid var(--line);border-radius:18px;background:var(--bg-card);box-shadow:0 8px 22px #0002}
+.book-detail-cover img[hidden]{display:none}
+.book-detail-actions{display:flex;gap:9px;flex-wrap:wrap;margin:18px 0}
+.book-detail-actions button{min-height:44px}
+.book-edit-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:10px;margin:14px 0;padding:16px;border:1px solid var(--line);border-radius:20px;background:var(--bg-card)}
+.book-edit-form label{display:grid;align-content:start;gap:5px;color:var(--text-muted);font-size:13px}
+.book-edit-form textarea{grid-column:auto;min-height:76px}
+.book-edit-form .book-edit-wide{grid-column:1/-1}
+.book-edit-actions{display:flex;gap:9px;flex-wrap:wrap}
+.book-edit-actions button{min-height:44px}
+.book-edit-status{grid-column:1/-1;margin:0}
+.book-edit-form>.status{grid-column:1/-1}
+@media(max-width:480px){.book-detail-cover{grid-template-columns:minmax(95px,125px) minmax(0,1fr);gap:10px}}
+@media(prefers-reduced-motion:reduce){
+ .book-card,.book-card *,.book-detail-actions button,.book-edit-actions button{scroll-behavior:auto!important;transition:none!important}
+}
 .book-cover-title{display:-webkit-box;max-width:100%;overflow:hidden;color:var(--text-primary);font:700 11px/1.6 Cairo,system-ui;text-align:center;overflow-wrap:anywhere;-webkit-box-orient:vertical;-webkit-line-clamp:4}
 .book-card-copy{display:grid;align-content:center;gap:6px;min-width:0}
 .book-card h3{font-size:clamp(19px,2.4vw,23px);line-height:1.45;overflow-wrap:anywhere}
@@ -685,7 +702,7 @@ button{border-radius:14px}
     <img id="agentActionCover" class="agent-action-cover-image" alt="" hidden>
     <dl id="agentActionDetails"></dl>
   </div>
-  <p class="small-note">لن يُضاف الكتاب إلى المكتبة إلا بعد اختيار «تأكيد التنفيذ». رابط الغلاف للمعاينة فقط ولا يُحفظ في قاعدة البيانات الحالية.</p>
+  <p class="small-note">لن يُضاف الكتاب أو يُعدّل أو يُحذف إلا بعد اختيار «تأكيد التنفيذ». سيُحفظ رابط الغلاف مع بيانات الكتاب إذا توفر.</p>
   <p id="agentActionStatus" class="status agent-action-status" role="status"></p>
   <div class="agent-action-buttons">
     <button id="confirmAgentAction" type="button">تأكيد التنفيذ</button>
@@ -1878,16 +1895,57 @@ async function showBookDetails(event){
   if(!button)return;
   const book=allBooks.find(item=>String(item.id)===button.dataset.bookId);
   if(!book)return;
+  await openBookDetails(book);
+}
 
+async function openBookDetails(book){
+  const categories=["رواية","طب","هندسة","فلسفة","تاريخ","علم نفس","علوم","تطوير ذات / تنمية بشرية","أخرى"];
   $("bookDetailsContent").innerHTML=`
     <button class="secondary book-details-close" type="button" aria-label="إغلاق تفاصيل الكتاب">×</button>
     <p class="pill">${esc(book.status||"على قائمة القراءة")}</p>
     <h2 id="bookDetailsTitle" class="book-details-title">${esc(book.title||"كتاب")}</h2>
+    ${getSafeBookCoverUrl(book.cover_url)?`<div class="book-detail-cover"><img class="book-detail-cover-image" src="${esc(getSafeBookCoverUrl(book.cover_url))}" alt="غلاف كتاب ${esc(book.title||"الكتاب")}" loading="lazy" decoding="async"></div>`:""}
     <div class="book-detail-overview">
       <div class="book-detail-meta"><span>المؤلف</span><b>${esc(book.author||"مؤلف غير محدد")}</b></div>
       <div class="book-detail-meta"><span>التصنيف</span><b>${esc(book.category||"أخرى")}</b></div>
       <div class="book-detail-meta"><span>عدد الصفحات</span><b>${book.pages?`${esc(book.pages)} صفحة`:"غير محدد"}</b></div>
     </div>
+    ${getCurrentMember()?`
+      <div class="book-detail-actions">
+        <button class="secondary book-edit-toggle" type="button" aria-expanded="false">✏️ تعديل بيانات الكتاب</button>
+        <button class="secondary book-delete-action" type="button">🗑️ حذف الكتاب</button>
+      </div>
+      <form class="book-edit-form hidden" data-book-id="${esc(book.id)}">
+        <label>العنوان
+          <input name="title" value="${esc(book.title||"")}" maxlength="200" required>
+        </label>
+        <label>المؤلف
+          <input name="author" value="${esc(book.author||"")}" maxlength="200">
+        </label>
+        <label>التصنيف
+          <select name="category">${categories.map(category=>`<option value="${esc(category)}" ${book.category===category?"selected":""}>${esc(category)}</option>`).join("")}</select>
+        </label>
+        <label>عدد الصفحات
+          <input name="pages" type="number" min="1" step="1" value="${book.pages?esc(book.pages):""}" inputmode="numeric">
+        </label>
+        <label class="book-edit-wide">رابط الغلاف (اختياري)
+          <input name="cover_url" type="url" inputmode="url" value="${esc(book.cover_url||"")}" placeholder="https://…">
+        </label>
+        <label>حالة الكتاب
+          <select name="status">
+            ${["على قائمة القراءة","قيد القراءة","تمت قراءته"].map(value=>`<option value="${esc(value)}" ${book.status===value?"selected":""}>${esc(value)}</option>`).join("")}
+          </select>
+        </label>
+        <label>ملاحظات
+          <textarea name="notes" maxlength="4000">${esc(book.notes||"")}</textarea>
+        </label>
+        <div class="book-edit-actions book-edit-wide">
+          <button type="submit">حفظ التعديلات</button>
+          <button class="secondary book-edit-cancel" type="button">إلغاء</button>
+        </div>
+        <p class="status book-edit-status book-edit-wide" role="status"></p>
+      </form>
+    `:""}
     ${book.status==="قيد القراءة"?`<p><button class="secondary book-focus-start" type="button" data-focus-book-id="${esc(book.id)}">🎧 ابدأ جلسة تركيز لهذا الكتاب</button></p>`:""}
     ${book.notes?`<div class="panel book-detail-about"><h3>عن الكتاب</h3><p>${esc(book.notes)}</p></div>`:""}
     <section aria-labelledby="bookNotesHeading">
@@ -1906,6 +1964,9 @@ async function showBookDetails(event){
   dialog.dataset.closing="false";
   if(!dialog.open)dialog.showModal();
   $("bookDetailsContent").querySelector(".book-details-close").focus();
+  $("bookDetailsContent").querySelector(".book-detail-cover-image")?.addEventListener("error",event=>{
+    event.currentTarget.closest(".book-detail-cover")?.remove();
+  });
   try{
     const notes=[];
     for(let offset=0;;offset+=500){
@@ -1930,6 +1991,125 @@ async function showBookDetails(event){
 }
 
 $("booksGrid").addEventListener("click",showBookDetails);
+async function getCurrentMemberForBookMutation(){
+  const {data:{session},error:sessionError}=await db.auth.getSession();
+  if(sessionError)throw sessionError;
+  if(!session||session.user.id!==activeUserId)throw new Error("انتهت جلسة الدخول؛ سجّل الدخول مجددًا.");
+  const currentMember=getCurrentMember();
+  if(!currentMember)throw new Error("حسابك غير مربوط بعضوية في النادي.");
+  const {data:member,error}=await db.from("members")
+    .select("id")
+    .eq("user_id",session.user.id)
+    .maybeSingle();
+  if(error)throw error;
+  if(!member||String(member.id)!==String(currentMember.id)){
+    throw new Error("تعذر التحقق من عضويتك الحالية؛ حدّث الجلسة وحاول مجددًا.");
+  }
+  return member;
+}
+
+async function updateExistingBook(bookId,values){
+  const member=await getCurrentMemberForBookMutation();
+  const title=String(values.title||"").trim();
+  if(!title||title.length>200)throw new Error("عنوان الكتاب مطلوب (حتى 200 حرف).");
+  const pages=values.pages===""||values.pages===null?null:Number(values.pages);
+  if(pages!==null&&(!Number.isInteger(pages)||pages<1)){
+    throw new Error("عدد الصفحات يجب أن يكون عددًا صحيحًا موجبًا.");
+  }
+  const coverUrl=values.cover_url?getSafeBookCoverUrl(values.cover_url):null;
+  if(values.cover_url&&!coverUrl)throw new Error("رابط الغلاف يجب أن يكون رابط HTTP أو HTTPS صالحًا.");
+  const {data,error}=await db.from("books").update({
+    title,
+    author:String(values.author||"").trim()||null,
+    category:String(values.category||"أخرى"),
+    pages,
+    cover_url:coverUrl,
+    status:String(values.status||"على قائمة القراءة"),
+    notes:String(values.notes||"").trim()||null,
+  }).eq("id",bookId).select("id").maybeSingle();
+  if(error)throw error;
+  if(!data)throw new Error("لم يُحدّث الكتاب؛ قد لا تملك صلاحية تعديله أو أنه لم يعد موجودًا.");
+  return member;
+}
+
+async function deleteExistingBook(bookId){
+  await getCurrentMemberForBookMutation();
+  const {data,error}=await db.from("books").delete().eq("id",bookId).select("id").maybeSingle();
+  if(error)throw error;
+  if(!data)throw new Error("لم يُحذف الكتاب؛ قد لا تملك صلاحية حذفه أو أنه لم يعد موجودًا.");
+}
+
+$("bookDetailsContent").addEventListener("click",async event=>{
+  const toggle=event.target.closest(".book-edit-toggle");
+  if(toggle){
+    const form=$("bookDetailsContent").querySelector(".book-edit-form");
+    const expanded=form.classList.toggle("hidden")===false;
+    toggle.setAttribute("aria-expanded",String(expanded));
+    if(expanded)form.querySelector('[name="title"]').focus();
+    return;
+  }
+  if(event.target.closest(".book-edit-cancel")){
+    const form=event.target.closest(".book-edit-form");
+    form.classList.add("hidden");
+    $("bookDetailsContent").querySelector(".book-edit-toggle")?.setAttribute("aria-expanded","false");
+    return;
+  }
+  if(!event.target.closest(".book-delete-action"))return;
+  const dialog=$("book-details");
+  const book=allBooks.find(item=>String(item.id)===dialog.dataset.bookId);
+  if(!book)return;
+  if(!window.confirm(`هل أنت متأكد من حذف «${book.title}»؟ سيؤدي ذلك إلى حذف الهوامش وتقدم القراءة المرتبطين به. قد يمنع وجود قضية كتاب مفتوحة إتمام الحذف.`))return;
+  const button=event.target.closest(".book-delete-action");
+  button.disabled=true;
+  try{
+    await deleteExistingBook(book.id);
+    dialog.close();
+    await loadBooks();
+    refreshAwardReferences();
+    if($("booksStatus").classList.contains("err")){
+      status($("booksStatus"),"تم حذف الكتاب، لكن تعذر تحديث القوائم المرتبطة؛ حدّث الصفحة للمزامنة.","err");
+    }else{
+      status($("booksStatus"),"تم حذف الكتاب وتحديث المكتبة.","ok");
+    }
+  }catch(error){
+    status($("booksStatus"),"تعذر حذف الكتاب: "+error.message,"err");
+    console.error("Book delete failed:",error);
+    button.disabled=false;
+  }
+});
+$("bookDetailsContent").addEventListener("submit",async event=>{
+  const form=event.target.closest(".book-edit-form");
+  if(!form)return;
+  event.preventDefault();
+  const button=form.querySelector('button[type="submit"]');
+  const formStatus=form.querySelector(".book-edit-status");
+  button.disabled=true;
+  status(formStatus,"جارٍ التحقق من الجلسة وحفظ بيانات الكتاب…");
+  try{
+    const values=Object.fromEntries(new FormData(form).entries());
+    await updateExistingBook(form.dataset.bookId,values);
+    const book=allBooks.find(item=>String(item.id)===form.dataset.bookId);
+    if(!book)throw new Error("تم تحديث البيانات لكن تعذر العثور على الكتاب في القائمة المحلية.");
+    Object.assign(book,{
+      title:String(values.title).trim(),
+      author:String(values.author||"").trim()||null,
+      category:String(values.category||"أخرى"),
+      pages:values.pages?Number(values.pages):null,
+      cover_url:values.cover_url?getSafeBookCoverUrl(values.cover_url):null,
+      status:String(values.status||"على قائمة القراءة"),
+      notes:String(values.notes||"").trim()||null
+    });
+    filterBooks();
+    fillCourtBooks();
+    refreshAwardReferences();
+    await openBookDetails(book);
+    status($("booksStatus"),"تم تحديث بيانات الكتاب والغلاف.","ok");
+  }catch(error){
+    status(formStatus,"تعذر تحديث الكتاب: "+error.message,"err");
+    console.error("Book update failed:",error);
+    if(button.isConnected)button.disabled=false;
+  }
+});
 function closeBookDetails(){
   const dialog=$("book-details");
   if(!dialog.open||dialog.dataset.closing==="true")return;
@@ -3783,41 +3963,90 @@ function clearAgentActionPreview(){
   $("cancelAgentAction").textContent="إلغاء";
 }
 function showAgentActionPreview(action){
-  const book=action?.type==="add_book"?action.book:null;
-  if(!book||typeof book.title!=="string"||!book.title.trim()){
+  if(action?.type==="add_book"){
+    const book=action.book;
+    if(!book||typeof book.title!=="string"||!book.title.trim()){
+      clearAgentActionPreview();
+      return;
+    }
+    pendingBookProposal={
+      type:"add_book",
+      title:book.title.trim(),
+      author:typeof book.author==="string"&&book.author.trim()?book.author.trim():null,
+      category:["رواية","طب","هندسة","فلسفة","تاريخ","علم نفس","علوم","تطوير ذات / تنمية بشرية","أخرى"].includes(book.category)
+        ?book.category
+        :"أخرى",
+      pages:Number.isInteger(book.pages)&&book.pages>0?book.pages:null,
+      cover_url:typeof book.cover_url==="string"&&/^https:\/\//i.test(book.cover_url)
+        ?book.cover_url
+        :null
+    };
+  }else if(action?.type==="update_book"||action?.type==="delete_book"){
+    const book=allBooks.find(item=>String(item.id)===String(action.book_id));
+    if(!book){
+      clearAgentActionPreview();
+      return;
+    }
+    const changes=action.type==="update_book"&&action.changes&&typeof action.changes==="object"
+      ?action.changes
+      :{};
+    const safeChanges={};
+    if(typeof changes.title==="string"&&changes.title.trim())safeChanges.title=changes.title.trim();
+    if(typeof changes.author==="string"||changes.author===null)safeChanges.author=changes.author;
+    if(typeof changes.category==="string"&&["رواية","طب","هندسة","فلسفة","تاريخ","علم نفس","علوم","تطوير ذات / تنمية بشرية","أخرى"].includes(changes.category))safeChanges.category=changes.category;
+    if(Number.isInteger(changes.pages)&&changes.pages>0)safeChanges.pages=changes.pages;
+    if(changes.pages===null)safeChanges.pages=null;
+    if(typeof changes.cover_url==="string"&&/^https:\/\//i.test(changes.cover_url))safeChanges.cover_url=changes.cover_url;
+    if(changes.cover_url===null)safeChanges.cover_url=null;
+    pendingBookProposal={
+      type:action.type,
+      book_id:String(book.id),
+      original:{...book},
+      changes:safeChanges,
+      book:{...book,...safeChanges}
+    };
+    if(action.type==="update_book"&&!Object.keys(safeChanges).length){
+      clearAgentActionPreview();
+      return;
+    }
+  }else{
     clearAgentActionPreview();
     return;
   }
-  pendingBookProposal={
-    title:book.title.trim(),
-    author:typeof book.author==="string"&&book.author.trim()?book.author.trim():null,
-    category:["رواية","طب","هندسة","فلسفة","تاريخ","علم نفس","علوم","تطوير ذات / تنمية بشرية","أخرى"].includes(book.category)
-      ?book.category
-      :"أخرى",
-    pages:Number.isInteger(book.pages)&&book.pages>0?book.pages:null,
-    cover_url:typeof book.cover_url==="string"&&/^https:\/\//i.test(book.cover_url)
-      ?book.cover_url
-      :null
-  };
+  const proposalBook=pendingBookProposal.type==="add_book"
+    ?pendingBookProposal
+    :pendingBookProposal.book;
   const details=$("agentActionDetails");
   const cover=$("agentActionCover");
-  const coverUrl=getSafeBookCoverUrl(pendingBookProposal.cover_url);
+  const coverUrl=getSafeBookCoverUrl(proposalBook.cover_url);
   cover.hidden=!coverUrl;
   cover.removeAttribute("src");
   if(coverUrl){
-    cover.alt=`غلاف كتاب ${pendingBookProposal.title}`;
+    cover.alt=`غلاف كتاب ${proposalBook.title}`;
     cover.src=coverUrl;
     cover.onerror=()=>{cover.hidden=true;};
   }else{
     cover.alt="";
     cover.onerror=null;
   }
-  const fields=[
-    ["العنوان",pendingBookProposal.title],
-    ["المؤلف",pendingBookProposal.author||"غير محدد"],
-    ["التصنيف",pendingBookProposal.category],
-    ["عدد الصفحات",pendingBookProposal.pages??"غير محدد"]
-  ];
+  const actionType=pendingBookProposal.type;
+  const fields=actionType==="add_book"
+    ?[
+      ["العنوان",proposalBook.title],
+      ["المؤلف",proposalBook.author||"غير محدد"],
+      ["التصنيف",proposalBook.category],
+      ["عدد الصفحات",proposalBook.pages??"غير محدد"]
+    ]
+    :actionType==="delete_book"
+      ?[["الكتاب المستهدف",proposalBook.title],["الإجراء","حذف الكتاب وهو إجراء لا يمكن التراجع عنه"]]
+      :Object.entries(pendingBookProposal.changes).map(([key,value])=>{
+        const labels={title:"العنوان",author:"المؤلف",category:"التصنيف",pages:"عدد الصفحات",cover_url:"رابط الغلاف"};
+        const displayValue=value===null||value===""?"غير محدد":String(value);
+        const oldValue=proposalBook[key]===null||proposalBook[key]===""||proposalBook[key]===undefined
+          ?"غير محدد"
+          :String(proposalBook[key]);
+        return [labels[key]||key,`${oldValue} ← ${displayValue}`];
+      });
   details.replaceChildren();
   fields.forEach(([label,value])=>{
     const item=document.createElement("div");
@@ -3828,7 +4057,7 @@ function showAgentActionPreview(action){
     item.append(term,description);
     details.appendChild(item);
   });
-  if(pendingBookProposal.cover_url){
+  if(proposalBook.cover_url){
     const item=document.createElement("div");
     item.className="agent-action-cover";
     const term=document.createElement("dt");
@@ -3841,8 +4070,16 @@ function showAgentActionPreview(action){
     item.append(term,link);
     details.appendChild(item);
   }
-  $("agentActionStatus").textContent="راجع البيانات. لن تُكتب إلى المكتبة حتى تضغط «تأكيد التنفيذ».";
+  $("agentActionTitle").textContent=actionType==="delete_book"
+    ?"مراجعة حذف كتاب"
+    :actionType==="update_book"?"مراجعة تعديل كتاب":"مراجعة إضافة كتاب";
+  $("agentActionStatus").textContent=actionType==="delete_book"
+    ?"راجع الكتاب المستهدف. لن يُحذف إلا بعد تأكيدك؛ وقد تمنع القضايا المرتبطة إتمام الحذف."
+    :"راجع تفاصيل الإجراء. لن تُكتب أي تغييرات إلى المكتبة حتى تضغط زر التأكيد.";
   $("confirmAgentAction").disabled=false;
+  $("confirmAgentAction").textContent=actionType==="delete_book"
+    ?"تأكيد حذف الكتاب"
+    :actionType==="update_book"?"تأكيد التعديل":"تأكيد التنفيذ";
   $("cancelAgentAction").disabled=false;
   $("cancelAgentAction").textContent="إلغاء";
   $("agentActionPreview").classList.remove("hidden");
@@ -3879,9 +4116,12 @@ function buildAgentActionRequest(action){
     :"لخّص أبرز أفكار وهوامش الأعضاء حول الكتاب الحالي، ثم اقترح نقاطًا وأسئلة قصيرة تفتح نقاشًا بينهم. لا تخترع محتوى عند غياب الهوامش.";
   return {question,context};
 }
-async function askClubAssistant(question,history=[]){
+function isBookMutationQuestion(question){
+  return /كتاب/u.test(question)&&/(?:عدّل|عدل|تعديل|تغيير|غيّر|غير|حدّث|حدث|استبدل|احذف|حذف|امسح|إزالة|ازالة|غيّر|تحديث).{0,30}(?:كتاب|عنوان|مؤلف|غلاف|صورة)|(?:كتاب|العنوان|المؤلف|الغلاف|الصورة).{0,30}(?:احذف|حذف|امسح|عدّل|عدل|غيّر|غير|حدّث|حدث|استبدل)/u.test(question);
+}
+async function askClubAssistant(question,history=[],bookCatalog=[]){
   const {data,error}=await db.functions.invoke('club-agent',{
-    body:{question,history}
+    body:{question,history,book_catalog:bookCatalog}
   });
   if(error)throw error;
   if(typeof data?.answer!=='string')throw new Error(data?.error||'استجابة غير مفهومة من المساعد.');
@@ -3937,7 +4177,17 @@ $('agentForm').addEventListener('submit',async event=>{
   $('agentMessages').appendChild(typing);
   $('agentMessages').scrollTop=$('agentMessages').scrollHeight;
   try{
-    const result=await askClubAssistant(requestQuestion,agentHistory.slice(-8,-1));
+    const bookCatalog=isBookMutationQuestion(question)
+      ?allBooks.slice(0,100).map(book=>({
+        id:String(book.id),
+        title:String(book.title||"").slice(0,200),
+        author:String(book.author||"").slice(0,160),
+        category:String(book.category||"").slice(0,80),
+        pages:Number.isInteger(Number(book.pages))?Number(book.pages):null,
+        cover_url:getSafeBookCoverUrl(book.cover_url)
+      }))
+      :[];
+    const result=await askClubAssistant(requestQuestion,agentHistory.slice(-8,-1),bookCatalog);
     typing.remove();
     appendAgentMessage('assistant',result.answer,{
       actionResult:!!action,
@@ -3966,39 +4216,54 @@ $('confirmAgentAction').addEventListener('click',async()=>{
   const cancelButton=$('cancelAgentAction');
   confirmButton.disabled=true;
   cancelButton.disabled=true;
-  setAgentActionStatus('جارٍ التحقق من جلستك وعضويتك قبل إضافة الكتاب…');
-  let inserted=false;
+  setAgentActionStatus('جارٍ التحقق من جلستك وعضويتك قبل تنفيذ الإجراء…');
+  let executed=false;
   try{
-    await insertBookForCurrentMember({
-      title:proposal.title,
-      author:proposal.author,
-      category:proposal.category,
-      pages:proposal.pages,
-      status:"على قائمة القراءة",
-      notes:null
-    });
-    inserted=true;
+    if(proposal.type==="add_book"){
+      await insertBookForCurrentMember({
+        title:proposal.title,
+        author:proposal.author,
+        category:proposal.category,
+        pages:proposal.pages,
+        cover_url:proposal.cover_url,
+        status:"على قائمة القراءة",
+        notes:null
+      });
+    }else if(proposal.type==="update_book"){
+      await updateExistingBook(proposal.book_id,proposal.book);
+    }else if(proposal.type==="delete_book"){
+      await deleteExistingBook(proposal.book_id);
+    }else{
+      throw new Error("نوع الإجراء المقترح غير مدعوم.");
+    }
+    executed=true;
     pendingBookProposal=null;
+    if(proposal.type==="delete_book")$("agentActionPreview").classList.add("hidden");
     await loadBooks();
     refreshAwardReferences();
     if($("booksStatus").classList.contains("err")){
-      setAgentActionStatus('تمت إضافة الكتاب، لكن تعذر تحديث عرض المكتبة. استخدم «تحديث المكتبة» للمحاولة مجددًا.','err');
+      setAgentActionStatus('تم تنفيذ الإجراء، لكن تعذر تحديث عرض المكتبة. استخدم «تحديث المكتبة» للمحاولة مجددًا.','err');
     }else{
-      setAgentActionStatus('تم تأكيد الإجراء وإضافة الكتاب إلى المكتبة.','ok');
+      setAgentActionStatus(
+        proposal.type==="add_book"?"تم تأكيد الإجراء وإضافة الكتاب إلى المكتبة."
+          :proposal.type==="update_book"?"تم تأكيد الإجراء وتحديث الكتاب."
+          :"تم تأكيد الإجراء وحذف الكتاب.",
+        "ok"
+      );
     }
     confirmButton.textContent="تم التنفيذ";
     cancelButton.disabled=false;
     cancelButton.textContent="إغلاق المعاينة";
   }catch(error){
     setAgentActionStatus(
-      inserted
-        ?'تمت إضافة الكتاب، لكن تعذر تحديث عرض المكتبة: '+(error.message||error)
+      executed
+        ?'تم تنفيذ الإجراء، لكن تعذر تحديث عرض المكتبة: '+(error.message||error)
         :'تعذر تنفيذ الإجراء: '+(error.message||error),
       'err'
     );
     console.error('Agent book proposal execution failed:',error);
-    confirmButton.disabled=inserted;
-    if(inserted)confirmButton.textContent="تم التنفيذ";
+    confirmButton.disabled=executed;
+    if(executed)confirmButton.textContent="تم التنفيذ";
     cancelButton.disabled=false;
   }
 });

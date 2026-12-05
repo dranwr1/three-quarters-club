@@ -4,6 +4,7 @@ const CACHE_NAME = "three-quarters-club-static-v1";
 const STATIC_ASSETS = [
   "./index.html",
   "./manifest.json",
+  "./apple-touch-icon.png",
   "./icon.svg",
   "./IMG_2885.jpeg"
 ];

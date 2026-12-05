@@ -40,6 +40,22 @@ be verified and are intentionally skipped.
 4. Upload index.html AND IMG_2885.jpeg to the repository root (same folder), commit.
 5. Test on one device, then sign in using the same account on another device.
 
+Book PDF uploads:
+- In Supabase Dashboard > SQL Editor, run:
+  supabase/migrations/202612050002_book_pdf_url.sql
+- In Supabase Dashboard > Storage, create a public bucket named book-pdfs.
+- To allow signed-in club members to upload only into their own member folder,
+  run this policy in SQL Editor after confirming public.members(id, user_id):
+
+  create policy "book_pdfs_member_upload"
+  on storage.objects for insert to authenticated
+  with check (
+    bucket_id = 'book-pdfs'
+    and (storage.foldername(name))[1] = (
+      select id::text from public.members where user_id = auth.uid()
+    )
+  );
+
 Optional book-cover uploads:
 - In Supabase Dashboard > Storage, create a public bucket named book-covers.
 - To allow signed-in club members to upload only into their own member folder,

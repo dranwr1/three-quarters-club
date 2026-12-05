@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>3/4 | ثلاثة أرباع مثقف</title>
-<meta name="theme-color" id="theme-color" content="#0a0f1d">
+<meta name="theme-color" id="theme-color" content="#171a17">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -13,20 +13,21 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" href="apple-touch-icon.png">
-<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Amiri:wght@700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
-:root{color-scheme:dark;--bg-primary:#0a0f1d;--bg-card:#151c2f;--bg-card-hover:#1e293b;--text-primary:#f8fafc;--text-secondary:#94a3b8;--accent-glow:rgba(56,189,248,.15);--radius:14px;--text-main:var(--text-primary);--text-muted:var(--text-secondary);--muted-green:var(--text-muted);--accent-color:#38bdf8;--button-text:var(--bg-primary);--border-color:#2a364f;--line:var(--border-color);--muted:var(--text-muted);--bg:var(--bg-primary);--panel:var(--bg-card);--gold:var(--accent-color);--cream:var(--text-primary);--accent:var(--accent-color);--bg-secondary:var(--bg-card)}
-[data-theme="light"]{color-scheme:light;--bg-primary:#f0f4f8;--bg-card:#e5ebf2;--bg-card-hover:#dbe4ee;--text-primary:#0a1118;--text-secondary:#64748b;--accent-color:#0284c7;--accent-glow:rgba(2,132,199,.12);--button-text:#0a1118;--border-color:#cbd5e1}
+:root{color-scheme:dark;--bg-primary:#171a17;--bg-card:#222720;--bg-card-hover:#2c322a;--text-primary:#f3efe3;--text-secondary:#c0b9a8;--accent-glow:rgba(221,185,111,.16);--radius:14px;--text-main:var(--text-primary);--text-muted:var(--text-secondary);--muted-green:var(--text-muted);--accent-color:#ddb96f;--button-text:#29251b;--border-color:#41483e;--line:var(--border-color);--muted:var(--text-muted);--bg:var(--bg-primary);--panel:var(--bg-card);--gold:var(--accent-color);--cream:var(--text-primary);--accent:var(--accent-color);--bg-secondary:var(--bg-card)}
+[data-theme="light"]{color-scheme:light;--bg-primary:#f5f0e5;--bg-card:#fffdf7;--bg-card-hover:#eee7d7;--text-primary:#292b25;--text-secondary:#5d6256;--accent-color:#35634b;--accent-glow:rgba(53,99,75,.13);--button-text:#fffdf7;--border-color:#d8d1c2}
 [data-theme="dark"]{color-scheme:dark}
 *{box-sizing:border-box}
 html{scroll-behavior:smooth}
-body{margin:0;background:var(--bg-primary);color:var(--text-main);font-family:system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Oxygen,Ubuntu,Cantarell,sans-serif;line-height:1.7;direction:rtl;transition:background-color .3s ease,color .3s ease}
+body{margin:0;background:var(--bg-primary);color:var(--text-main);font-family:"IBM Plex Sans Arabic",system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;line-height:1.75;direction:rtl;transition:background-color .3s ease,color .3s ease}
 header{text-align:center;padding:3rem 1rem;border-bottom:1px solid var(--line);background:linear-gradient(180deg,var(--bg-card) 0%,var(--bg-primary) 100%);color:var(--text-main);position:relative;margin-bottom:2rem}
 .container{max-width:1200px;margin:0 auto;padding-inline:1rem}
 .theme-toggle{position:absolute;top:14px;inset-inline-start:14px;padding:7px 12px;font-size:13px}
 .logo{width:76px;height:76px;border:2px solid var(--gold);border-radius:50%;display:grid;place-items:center;margin:auto auto 12px;color:var(--gold);font-size:27px;font-weight:800}
-h1{font:700 clamp(34px,7vw,55px) Amiri,serif;color:var(--gold);margin:0}
+h1,h2,.head h3{font-family:Amiri,serif}
+h1{font-size:clamp(34px,7vw,55px);font-weight:700;color:var(--gold);margin:0}
 .tagline{color:var(--muted);margin:8px}
 nav{position:sticky;top:0;background:var(--bg-primary);backdrop-filter:blur(10px);z-index:5;border-bottom:1px solid var(--line);display:flex;justify-content:center;gap:8px;flex-wrap:wrap;padding:10px}
 nav a{color:var(--text-main);text-decoration:none;padding:7px 13px;border-radius:20px}
@@ -55,7 +56,7 @@ section{margin:25px 0;scroll-margin-top:85px}
 form{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
 input,select,textarea{font:inherit;color:var(--text-main);background:var(--bg-secondary);border:1px solid var(--muted-green);border-radius:10px;padding:11px;width:100%}
 textarea{grid-column:1/-1;min-height:75px}
-button{font:600 15px Cairo;cursor:pointer;border:1px solid var(--accent-color);background:var(--accent-color);color:var(--button-text);border-radius:10px;padding:10px 16px;transition:opacity .2s,transform .2s}
+button{font:600 15px "IBM Plex Sans Arabic",system-ui,sans-serif;cursor:pointer;border:1px solid var(--accent-color);background:var(--accent-color);color:var(--button-text);border-radius:10px;padding:10px 16px;transition:opacity .2s,transform .2s}
 button:hover:not(:disabled){opacity:.9;transform:scale(1.02)}
 button:disabled{opacity:.55;cursor:not-allowed}
 .secondary{background:transparent;color:var(--gold)}
@@ -180,7 +181,7 @@ main.container{padding-top:1rem}
 #tab-navbar .tab-btn{
  position:relative;z-index:1;flex:0 0 auto;width:auto;min-height:44px;
  padding:9px 15px;border:0;border-radius:999px;background:transparent;
- color:var(--text-muted);font:600 14px Cairo,system-ui;white-space:nowrap;
+ color:var(--text-muted);font:600 14px "IBM Plex Sans Arabic",system-ui,sans-serif;white-space:nowrap;
  transition:color .25s ease,background-color .25s ease;
 }
 #tab-navbar .tab-btn::before{content:none}
@@ -189,7 +190,7 @@ main.container{padding-top:1rem}
 .tab-group-label{
  flex:0 0 auto;align-self:stretch;display:flex;align-items:center;
  padding-inline-start:12px;margin-inline-start:5px;border-inline-start:1px solid var(--line);
- color:var(--text-muted);font:700 11px Cairo,system-ui;white-space:nowrap;
+ color:var(--text-muted);font:700 11px "IBM Plex Sans Arabic",system-ui,sans-serif;white-space:nowrap;
 }
 #tab-indicator+.tab-group-label{padding-inline-start:5px;margin-inline-start:0;border-inline-start:0}
 #tab-indicator{
@@ -232,7 +233,7 @@ main.container{padding-top:1rem}
 }
 .book-cover::after{content:"";position:absolute;inset:10px;border:1px solid color-mix(in srgb,var(--text-primary) 22%,transparent);border-radius:12px}
 .book-cover-image{position:absolute;inset:0;z-index:1;width:100%;height:100%;object-fit:cover}
-.book-cover-mark{display:grid;place-items:center;width:36px;height:36px;border:1px solid color-mix(in srgb,var(--accent-color) 55%,var(--line));border-radius:50%;background:color-mix(in srgb,var(--bg-primary) 48%,transparent);color:var(--text-primary);font:800 11px Cairo,system-ui}
+.book-cover-mark{display:grid;place-items:center;width:36px;height:36px;border:1px solid color-mix(in srgb,var(--accent-color) 55%,var(--line));border-radius:50%;background:color-mix(in srgb,var(--bg-primary) 48%,transparent);color:var(--text-primary);font:800 11px "IBM Plex Sans Arabic",system-ui,sans-serif}
 .book-detail-cover{display:grid;grid-template-columns:minmax(110px,180px) minmax(0,1fr);align-items:start;gap:16px;margin:18px 0}
 .book-detail-cover img{display:block;width:100%;max-height:270px;aspect-ratio:2/3;object-fit:contain;overflow:hidden;border:1px solid var(--line);border-radius:18px;background:var(--bg-card);box-shadow:0 8px 22px #0002}
 .book-detail-cover img[hidden]{display:none}
@@ -253,13 +254,25 @@ main.container{padding-top:1rem}
 .book-cover-status{margin:0}
 .book-cover-status.is-uploading{display:flex;align-items:center;gap:8px}
 .book-cover-status.is-uploading::before{width:14px;height:14px;flex:0 0 14px;border:2px solid currentColor;border-left-color:transparent;border-radius:50%;content:"";animation:book-cover-spin .8s linear infinite}
+.book-pdf-editor{display:grid;gap:8px}
+.book-pdf-upload{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.book-pdf-editor>.status{margin:0}
+.book-pdf-editor>.status.is-uploading{display:flex;align-items:center;gap:8px}
+.book-pdf-editor>.status.is-uploading::before{width:14px;height:14px;flex:0 0 14px;border:2px solid currentColor;border-left-color:transparent;border-radius:50%;content:"";animation:book-cover-spin .8s linear infinite}
+.book-pdf-download{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:10px 16px;border:1px solid var(--accent-color);border-radius:10px;background:var(--accent-color);color:var(--button-text);font-weight:700;text-decoration:none}
+.book-pdf-download:focus-visible{outline:3px solid var(--accent-color);outline-offset:3px}
+.book-detail-pdf-empty{align-self:center;margin:0;color:var(--text-muted)}
 @keyframes book-cover-spin{to{transform:rotate(360deg)}}
+.book-detail-note blockquote,.book-detail-about p{font-family:Amiri,serif;font-size:1.15rem;line-height:2}
 @media(max-width:480px){.book-detail-cover{grid-template-columns:minmax(95px,125px) minmax(0,1fr);gap:10px}}
 @media(prefers-reduced-motion:reduce){
  .book-card,.book-card *,.book-detail-actions button,.book-edit-actions button,.book-cover-preview{scroll-behavior:auto!important;transition:none!important}
  .book-cover-status.is-uploading::before{animation:none}
+ .book-pdf-editor>.status.is-uploading::before{animation:none}
+ html{scroll-behavior:auto}
+ *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
 }
-.book-cover-title{display:-webkit-box;max-width:100%;overflow:hidden;color:var(--text-primary);font:700 11px/1.6 Cairo,system-ui;text-align:center;overflow-wrap:anywhere;-webkit-box-orient:vertical;-webkit-line-clamp:4}
+.book-cover-title{display:-webkit-box;max-width:100%;overflow:hidden;color:var(--text-primary);font:700 11px/1.6 "IBM Plex Sans Arabic",system-ui,sans-serif;text-align:center;overflow-wrap:anywhere;-webkit-box-orient:vertical;-webkit-line-clamp:4}
 .book-card-copy{display:grid;align-content:center;gap:6px;min-width:0}
 .book-card h3{font-size:clamp(19px,2.4vw,23px);line-height:1.45;overflow-wrap:anywhere}
 .book-card-author{color:var(--text-muted);font-size:14px}
@@ -1046,6 +1059,16 @@ function renderCourt(){
 </div>
 <p class="status book-cover-status" role="status"></p>
 </div>
+<div class="book-pdf-editor">
+<label for="bookPdfUrl">رابط ملف PDF (اختياري)</label>
+<input id="bookPdfUrl" name="pdf_url" type="url" inputmode="url" placeholder="https://…">
+<div class="book-pdf-upload">
+<label>رفع ملف PDF من الجهاز
+<input id="bookPdfFile" class="book-pdf-file" type="file" accept="application/pdf,.pdf">
+</label>
+</div>
+<p class="status book-pdf-status" role="status"></p>
+</div>
 <textarea id="notes" placeholder="ملاحظات (اختياري)"></textarea>
 <div class="actions">
 <button id="saveBtn" type="submit">حفظ الكتاب</button>
@@ -1343,13 +1366,13 @@ try{
 }
 if(savedTheme==="light"){
   document.documentElement.dataset.theme="light";
-  $("theme-color").content="#f0f4f8";
+  $("theme-color").content="#f5f0e5";
   themeToggle.textContent="🌙 الوضع الليلي";
   themeToggle.setAttribute("aria-label","تفعيل الوضع الليلي");
   themeToggle.setAttribute("aria-pressed","false");
 }else{
   document.documentElement.dataset.theme="dark";
-  $("theme-color").content="#0a0f1d";
+  $("theme-color").content="#171a17";
   themeToggle.textContent="☀️ الوضع النهاري";
   themeToggle.setAttribute("aria-label","تفعيل الوضع النهاري");
   themeToggle.setAttribute("aria-pressed","true");
@@ -1357,7 +1380,7 @@ if(savedTheme==="light"){
 themeToggle.addEventListener("click",()=>{
   const isDark=document.documentElement.dataset.theme!=="dark";
   document.documentElement.dataset.theme=isDark?"dark":"light";
-  $("theme-color").content=isDark?"#0a0f1d":"#f0f4f8";
+  $("theme-color").content=isDark?"#171a17":"#f5f0e5";
   themeToggle.textContent=isDark?"☀️ الوضع النهاري":"🌙 الوضع الليلي";
   themeToggle.setAttribute("aria-label",isDark?"تفعيل الوضع النهاري":"تفعيل الوضع الليلي");
   themeToggle.setAttribute("aria-pressed",String(isDark));
@@ -1521,7 +1544,7 @@ function drawRouletteWheel(){
     ctx.lineWidth=4;
     ctx.stroke();
     ctx.fillStyle="#8EB69B";
-    ctx.font="600 18px Cairo, sans-serif";
+    ctx.font='600 18px "IBM Plex Sans Arabic", sans-serif';
     ctx.textAlign="center";
     ctx.fillText("اختاروا كتابًا",center,center);
     return candidates;
@@ -1548,7 +1571,7 @@ function drawRouletteWheel(){
     ctx.textAlign="right";
     ctx.textBaseline="middle";
     ctx.fillStyle="#DAF1DE";
-    ctx.font=`700 ${Math.max(11,Math.min(16,190/Math.max(12,book.title.length)))}px Cairo, sans-serif`;
+    ctx.font=`700 ${Math.max(11,Math.min(16,190/Math.max(12,book.title.length)))}px "IBM Plex Sans Arabic", sans-serif`;
     const title=book.title.length>24?book.title.slice(0,23)+"…":book.title;
     ctx.fillText(title,radius-20,0,Math.max(45,radius*.65));
     ctx.restore();
@@ -1561,7 +1584,7 @@ function drawRouletteWheel(){
   ctx.lineWidth=4;
   ctx.stroke();
   ctx.fillStyle="#8EB69B";
-  ctx.font="800 15px Cairo, sans-serif";
+  ctx.font='800 15px "IBM Plex Sans Arabic", sans-serif';
   ctx.textAlign="center";
   ctx.textBaseline="middle";
   ctx.fillText("3/4",center,center);
@@ -1829,6 +1852,18 @@ function getSafeBookCoverUrl(value){
   }
 }
 
+function getSafeBookPdfUrl(value){
+  if(typeof value!=="string"||!value.trim())return null;
+  try{
+    const url=new URL(value.trim());
+    if(!["https:","http:"].includes(url.protocol)||url.username||url.password)return null;
+    url.protocol="https:";
+    return url.href;
+  }catch{
+    return null;
+  }
+}
+
 function setupBookCoverEditor(form){
   const urlInput=form.querySelector('input[name="cover_url"]');
   const fileInput=form.querySelector(".book-cover-file");
@@ -1913,6 +1948,63 @@ function setupBookCoverEditor(form){
 }
 
 setupBookCoverEditor($("bookForm"));
+
+function setupBookPdfEditor(form){
+  const urlInput=form.querySelector('input[name="pdf_url"]');
+  const fileInput=form.querySelector(".book-pdf-file");
+  const message=form.querySelector(".book-pdf-status");
+  if(!urlInput||!fileInput||!message)return;
+
+  fileInput.addEventListener("change",async()=>{
+    const file=fileInput.files?.[0];
+    if(!file)return;
+    const validMimeType=["","application/pdf","application/octet-stream"].includes(file.type);
+    if(!/\.pdf$/i.test(file.name)||!validMimeType){
+      fileInput.value="";
+      status(message,"الملف المحدد ليس ملف PDF صالحًا؛ اختر ملفًا بامتداد PDF.","err");
+      return;
+    }
+
+    const submitButton=form.querySelector('button[type="submit"]');
+    const wasSubmitDisabled=submitButton?.disabled||false;
+    fileInput.disabled=true;
+    urlInput.disabled=true;
+    if(submitButton)submitButton.disabled=true;
+    status(message,"جارٍ رفع ملف PDF إلى Supabase Storage…");
+    message.classList.add("is-uploading");
+    try{
+      const member=await getCurrentMemberForBookMutation();
+      const path=`${member.id}/${crypto.randomUUID()}.pdf`;
+      const {error}=await db.storage.from("book-pdfs").upload(path,file,{
+        cacheControl:"3600",
+        contentType:"application/pdf",
+        upsert:false
+      });
+      if(error){
+        if(/bucket.*(?:not found|does not exist)|(?:not found|does not exist).*bucket/i.test(error.message)){
+          throw new Error("مخزن book-pdfs غير منشأ بعد. أنشئه في Supabase Storage واجعله عامًا، أو أدخل رابط PDF مباشرة.");
+        }
+        throw new Error(`تعذر رفع الملف إلى book-pdfs: ${error.message}`);
+      }
+      const {data:{publicUrl}}=db.storage.from("book-pdfs").getPublicUrl(path);
+      const pdfUrl=getSafeBookPdfUrl(publicUrl);
+      if(!pdfUrl)throw new Error("تعذر إنشاء رابط عام صالح لملف PDF.");
+      urlInput.value=pdfUrl;
+      status(message,"تم رفع ملف PDF؛ احفظ بيانات الكتاب لتخزين رابطه.","ok");
+    }catch(error){
+      status(message,`${error.message||error} يمكنك إدخال رابط PDF صالح مباشرة بدلًا من الرفع.`,"err");
+      console.error("Book PDF upload failed:",error);
+    }finally{
+      fileInput.disabled=false;
+      urlInput.disabled=false;
+      fileInput.value="";
+      if(submitButton)submitButton.disabled=wasSubmitDisabled;
+      message.classList.remove("is-uploading");
+    }
+  });
+}
+
+setupBookPdfEditor($("bookForm"));
 
 function showBookCoverFallback(cover,title){
   const mark=document.createElement("span");
@@ -2025,6 +2117,11 @@ async function openBookDetails(book){
       <div class="book-detail-meta"><span>التصنيف</span><b>${esc(book.category||"أخرى")}</b></div>
       <div class="book-detail-meta"><span>عدد الصفحات</span><b>${book.pages?`${esc(book.pages)} صفحة`:"غير محدد"}</b></div>
     </div>
+    <div class="book-detail-actions book-detail-pdf-actions">
+      ${getSafeBookPdfUrl(book.pdf_url)
+        ?`<a class="book-pdf-download" href="${esc(getSafeBookPdfUrl(book.pdf_url))}" download>📥 تحميل PDF</a>`
+        :'<p class="book-detail-pdf-empty" role="status">لا يتوفر ملف PDF لهذا الكتاب بعد.</p>'}
+    </div>
     ${getCurrentMember()?`
       <div class="book-detail-actions">
         <button class="secondary book-edit-toggle" type="button" aria-expanded="false">✏️ تعديل بيانات الكتاب</button>
@@ -2057,6 +2154,19 @@ async function openBookDetails(book){
             <p class="status book-cover-status" role="status"></p>
           </div>
         </div>
+        <div class="book-edit-wide book-pdf-field">
+          <label>رابط ملف PDF (اختياري)
+            <input name="pdf_url" type="url" inputmode="url" value="${esc(book.pdf_url||"")}" placeholder="https://…">
+          </label>
+          <div class="book-pdf-editor">
+            <div class="book-pdf-upload">
+              <label>رفع ملف PDF من الجهاز
+                <input class="book-pdf-file" type="file" accept="application/pdf,.pdf">
+              </label>
+            </div>
+            <p class="status book-pdf-status" role="status"></p>
+          </div>
+        </div>
         <label>حالة الكتاب
           <select name="status">
             ${["على قائمة القراءة","قيد القراءة","تمت قراءته"].map(value=>`<option value="${esc(value)}" ${book.status===value?"selected":""}>${esc(value)}</option>`).join("")}
@@ -2086,7 +2196,10 @@ async function openBookDetails(book){
     </section>
   `;
   const editForm=$("bookDetailsContent").querySelector(".book-edit-form");
-  if(editForm)setupBookCoverEditor(editForm);
+  if(editForm){
+    setupBookCoverEditor(editForm);
+    setupBookPdfEditor(editForm);
+  }
   const dialog=$("book-details");
   dialog.dataset.bookId=String(book.id);
   dialog.dataset.closing="false";
@@ -2146,12 +2259,15 @@ async function updateExistingBook(bookId,values){
   }
   const coverUrl=values.cover_url?getSafeBookCoverUrl(values.cover_url):null;
   if(values.cover_url&&!coverUrl)throw new Error("رابط الغلاف يجب أن يكون رابط HTTP أو HTTPS صالحًا.");
+  const pdfUrl=values.pdf_url?getSafeBookPdfUrl(values.pdf_url):null;
+  if(values.pdf_url&&!pdfUrl)throw new Error("رابط ملف PDF يجب أن يكون رابط HTTP أو HTTPS صالحًا.");
   const {data,error}=await db.from("books").update({
     title,
     author:String(values.author||"").trim()||null,
     category:String(values.category||"أخرى"),
     pages,
     cover_url:coverUrl,
+    pdf_url:pdfUrl,
     status:String(values.status||"على قائمة القراءة"),
     notes:String(values.notes||"").trim()||null,
   }).eq("id",bookId).select("id").maybeSingle();
@@ -2229,6 +2345,7 @@ $("bookDetailsContent").addEventListener("submit",async event=>{
       category:String(values.category||"أخرى"),
       pages:values.pages?Number(values.pages):null,
       cover_url:values.cover_url?getSafeBookCoverUrl(values.cover_url):null,
+      pdf_url:values.pdf_url?getSafeBookPdfUrl(values.pdf_url):null,
       status:String(values.status||"على قائمة القراءة"),
       notes:String(values.notes||"").trim()||null
     });
@@ -3896,12 +4013,15 @@ async function insertBookForCurrentMember(values){
   const pages=values.pages?Number(values.pages):null;
   const coverUrl=values.cover_url?getSafeBookCoverUrl(values.cover_url):null;
   if(values.cover_url&&!coverUrl)throw new Error("رابط الغلاف يجب أن يكون رابط HTTP أو HTTPS صالحًا.");
+  const pdfUrl=values.pdf_url?getSafeBookPdfUrl(values.pdf_url):null;
+  if(values.pdf_url&&!pdfUrl)throw new Error("رابط ملف PDF يجب أن يكون رابط HTTP أو HTTPS صالحًا.");
   const book={
     title:String(values.title||"").trim(),
     author:String(values.author||"").trim()||null,
     category:String(values.category||"أخرى"),
     pages,
     cover_url:coverUrl,
+    pdf_url:pdfUrl,
     status:String(values.status||"على قائمة القراءة"),
     notes:String(values.notes||"").trim()||null,
     added_by:member.id
@@ -3930,6 +4050,7 @@ $("bookForm").addEventListener("submit",async e=>{
       category:$("category").value,
       pages:Number($("pages").value)||null,
       cover_url:$("bookCoverUrl").value.trim()||null,
+      pdf_url:$("bookPdfUrl").value.trim()||null,
       status:$("bookStatus").value,
       notes:$("notes").value.trim()||null
     });

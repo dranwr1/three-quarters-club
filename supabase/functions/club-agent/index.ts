@@ -261,19 +261,19 @@ type CatalogBook = {
 };
 
 function getBookMutationKind(question: string): BookMutationKind | null {
-  if (!/كتاب|الكتاب|مكتبة/u.test(question)) return null;
+  if (!/كتاب|الكتاب|مكتبة|books?/iu.test(question)) return null;
   if (/(?:لا|ما|مش)\s*(?:تحذف|تحذفش|تمسح|تشيل|تعدل|تعدّل|تغير|تغيّر|تحدث|تحدّث|تستبدل)/u.test(question)) {
     return null;
   }
-  const mentionsCover = /غلاف|صورة/u.test(question);
-  if (mentionsCover && /احذف|حذف|امسح|إزالة|ازالة|شيل/u.test(question)) {
+  const mentionsCover = /غلاف|صورة|cover(?:_url)?|image/iu.test(question);
+  if (mentionsCover && /احذف|حذف|امسح|إزالة|ازالة|شيل|delete|remove/iu.test(question)) {
     return "update_book";
   }
-  if (/احذف|حذف|امسح|إزالة|ازالة|شيل/u.test(question) &&
+  if (/احذف|حذف|امسح|إزالة|ازالة|شيل|delete|remove/iu.test(question) &&
       !/(?:لا|ما|مش)\s*(?:تحذف|تحذفش|تحذفوا|تمسح|تشيل)/u.test(question)) {
     return "delete_book";
   }
-  if (/عدل|عدّل|تعديل|تغيير|غيّر|غير|حدّث|حدث|استبدل|بدّل|بدل|صحح|صحّح|غيّر|أزل|ازِل/u.test(question)) {
+  if (/عدل|عدّل|تعديل|تغيير|غيّر|غير|حدّث|حدث|استبدل|بدّل|بدل|صحح|صحّح|غيّر|أزل|ازِل|update|change|set|clear/iu.test(question)) {
     return "update_book";
   }
   return null;
@@ -369,15 +369,15 @@ function getSafeBookMutation(
     changes.pages = null;
   }
   if (typeof proposed.cover_url === "string" && proposed.cover_url.length <= 2048 &&
-      /غلاف|صورة/u.test(question) && question.includes(proposed.cover_url)) {
+      /غلاف|صورة|cover(?:_url)?|image/iu.test(question) && question.includes(proposed.cover_url)) {
     try {
       const coverUrl = new URL(proposed.cover_url);
       if (coverUrl.protocol === "https:") changes.cover_url = coverUrl.toString();
     } catch {
       // Invalid URLs are omitted from the proposed changes.
     }
-  } else if (proposed.cover_url === null && /غلاف|صورة/u.test(question) &&
-      /احذف|إزالة|ازالة|امسح|بدون|بلا/u.test(question)) {
+  } else if (proposed.cover_url === null && /غلاف|صورة|cover(?:_url)?|image/iu.test(question) &&
+      /احذف|إزالة|ازالة|امسح|بدون|بلا|clear|remove|delete/iu.test(question)) {
     changes.cover_url = null;
   }
 

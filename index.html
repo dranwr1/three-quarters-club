@@ -221,9 +221,9 @@ main.container{padding-top:1rem}
 .book-card:hover{transform:translateY(-3px);border-color:color-mix(in srgb,var(--accent-color) 45%,var(--line));box-shadow:0 16px 34px #0002}
 .book-card-top,.book-card-footer{display:flex;align-items:center;justify-content:space-between;gap:9px;flex-wrap:wrap}
 .book-card-top{min-width:0}
-.book-card-main{display:grid;grid-template-columns:92px minmax(0,1fr);align-items:center;gap:15px;min-width:0}
+.book-card-main{display:grid;grid-template-columns:clamp(72px,22vw,104px) minmax(0,1fr);align-items:center;gap:15px;min-width:0}
 .book-cover{
- position:relative;display:grid;place-items:center;min-width:0;aspect-ratio:3/4;overflow:hidden;
+ position:relative;display:grid;place-items:center;width:100%;min-width:0;aspect-ratio:3/4;overflow:hidden;
  border:1px solid color-mix(in srgb,var(--accent-color) 34%,var(--line));border-radius:19px;
  background:
   radial-gradient(ellipse at 70% 20%,color-mix(in srgb,var(--accent-color) 65%,transparent),transparent 58%),
@@ -246,9 +246,18 @@ main.container{padding-top:1rem}
 .book-edit-actions button{min-height:44px}
 .book-edit-status{grid-column:1/-1;margin:0}
 .book-edit-form>.status{grid-column:1/-1}
+.book-cover-editor{display:grid;gap:8px}
+.book-cover-upload{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.book-cover-preview{display:grid;place-items:center;min-height:110px;max-width:180px;overflow:hidden;padding:8px;border:1px solid var(--line);border-radius:16px;background:color-mix(in srgb,var(--bg-primary) 72%,var(--bg-card));color:var(--text-muted);font-size:12px;text-align:center}
+.book-cover-preview img{display:block;width:100%;max-height:220px;aspect-ratio:2/3;object-fit:contain}
+.book-cover-status{margin:0}
+.book-cover-status.is-uploading{display:flex;align-items:center;gap:8px}
+.book-cover-status.is-uploading::before{width:14px;height:14px;flex:0 0 14px;border:2px solid currentColor;border-left-color:transparent;border-radius:50%;content:"";animation:book-cover-spin .8s linear infinite}
+@keyframes book-cover-spin{to{transform:rotate(360deg)}}
 @media(max-width:480px){.book-detail-cover{grid-template-columns:minmax(95px,125px) minmax(0,1fr);gap:10px}}
 @media(prefers-reduced-motion:reduce){
- .book-card,.book-card *,.book-detail-actions button,.book-edit-actions button{scroll-behavior:auto!important;transition:none!important}
+ .book-card,.book-card *,.book-detail-actions button,.book-edit-actions button,.book-cover-preview{scroll-behavior:auto!important;transition:none!important}
+ .book-cover-status.is-uploading::before{animation:none}
 }
 .book-cover-title{display:-webkit-box;max-width:100%;overflow:hidden;color:var(--text-primary);font:700 11px/1.6 Cairo,system-ui;text-align:center;overflow-wrap:anywhere;-webkit-box-orient:vertical;-webkit-line-clamp:4}
 .book-card-copy{display:grid;align-content:center;gap:6px;min-width:0}
@@ -1026,6 +1035,17 @@ function renderCourt(){
 <select id="bookStatus">
 <option>على قائمة القراءة</option><option>قيد القراءة</option><option>تمت قراءته</option>
 </select>
+<div class="book-cover-editor">
+<label for="bookCoverUrl">رابط الغلاف (اختياري)</label>
+<input id="bookCoverUrl" name="cover_url" type="url" inputmode="url" placeholder="https://…">
+<div class="book-cover-upload">
+<label>رفع صورة من الجهاز
+<input class="book-cover-file" type="file" accept="image/*">
+</label>
+<div class="book-cover-preview" aria-live="polite">ستظهر معاينة الغلاف هنا.</div>
+</div>
+<p class="status book-cover-status" role="status"></p>
+</div>
 <textarea id="notes" placeholder="ملاحظات (اختياري)"></textarea>
 <div class="actions">
 <button id="saveBtn" type="submit">حفظ الكتاب</button>
@@ -1809,6 +1829,101 @@ function getSafeBookCoverUrl(value){
   }
 }
 
+function setupBookCoverEditor(form){
+  const urlInput=form.querySelector('input[name="cover_url"]');
+  const fileInput=form.querySelector(".book-cover-file");
+  const preview=form.querySelector(".book-cover-preview");
+  const message=form.querySelector(".book-cover-status");
+  if(!urlInput||!fileInput||!preview||!message)return;
+
+  const showPreview=()=>{
+    const rawUrl=urlInput.value.trim();
+    const coverUrl=getSafeBookCoverUrl(rawUrl);
+    preview.replaceChildren();
+    if(!rawUrl){
+      preview.textContent="ستظهر معاينة الغلاف هنا.";
+      status(message,"");
+      return;
+    }
+    if(!coverUrl){
+      preview.textContent="تعذر عرض المعاينة.";
+      status(message,"أدخل رابط صورة صالحًا يبدأ بـ http أو https.","err");
+      return;
+    }
+    const image=document.createElement("img");
+    image.alt="معاينة غلاف الكتاب";
+    image.onload=()=>status(message,"تم تحميل معاينة الغلاف.","ok");
+    image.onerror=()=>{
+      preview.textContent="تعذر تحميل صورة الغلاف.";
+      status(message,"تعذر تحميل صورة الغلاف من هذا الرابط؛ تحقّق منه أو استخدم رابطًا آخر.","err");
+    };
+    image.src=coverUrl;
+    preview.appendChild(image);
+  };
+
+  urlInput.addEventListener("input",showPreview);
+  fileInput.addEventListener("change",async()=>{
+    const file=fileInput.files?.[0];
+    if(!file)return;
+    if(!file.type.startsWith("image/")){
+      fileInput.value="";
+      status(message,"الملف المحدد ليس صورة؛ اختر ملفًا بصيغة صورة.","err");
+      return;
+    }
+    if(file.size>5*1024*1024){
+      fileInput.value="";
+      status(message,"حجم صورة الغلاف يتجاوز 5 ميجابايت.","err");
+      return;
+    }
+
+    fileInput.disabled=true;
+    urlInput.disabled=true;
+    status(message,"جارٍ رفع صورة الغلاف إلى Supabase Storage…");
+    message.classList.add("is-uploading");
+    try{
+      const member=await getCurrentMemberForBookMutation();
+      const fileExtension=file.name.split(".").pop()?.toLowerCase().replace(/[^a-z0-9]/g,"").slice(0,8);
+      const extension=fileExtension||"img";
+      const path=`${member.id}/${crypto.randomUUID()}.${extension}`;
+      const {data,error}=await db.storage.from("book-covers").upload(path,file,{
+        cacheControl:"3600",
+        contentType:file.type,
+        upsert:false
+      });
+      if(error){
+        if(/bucket.*(?:not found|does not exist)|(?:not found|does not exist).*bucket/i.test(error.message)){
+          throw new Error("مخزن book-covers غير منشأ بعد. أنشئه في Supabase Storage واجعله عامًا، أو أدخل رابط الغلاف مباشرة.");
+        }
+        throw new Error(`تعذر رفع الصورة إلى book-covers: ${error.message}`);
+      }
+      const {data:{publicUrl}}=db.storage.from("book-covers").getPublicUrl(path);
+      urlInput.value=publicUrl;
+      showPreview();
+    }catch(error){
+      status(message,`${error.message||error} يمكنك إدخال رابط الغلاف مباشرة بدلًا من الرفع.`,"err");
+      console.error("Book cover upload failed:",error);
+    }finally{
+      fileInput.disabled=false;
+      urlInput.disabled=false;
+      message.classList.remove("is-uploading");
+    }
+  });
+
+  showPreview();
+}
+
+setupBookCoverEditor($("bookForm"));
+
+function showBookCoverFallback(cover,title){
+  const mark=document.createElement("span");
+  mark.className="book-cover-mark";
+  mark.textContent="3/4";
+  const label=document.createElement("span");
+  label.className="book-cover-title";
+  label.textContent=title||"كتاب";
+  cover.replaceChildren(mark,label);
+}
+
 function renderBooks(books){
   const grid=$("booksGrid");
 
@@ -1824,7 +1939,7 @@ function renderBooks(books){
         <span class="book-status">${esc(b.status||"على قائمة القراءة")}</span>
       </div>
       <div class="book-card-main">
-        <div class="book-cover" aria-hidden="true">
+        <div class="book-cover" data-book-title="${esc(b.title||"كتاب")}" aria-hidden="true">
           ${getSafeBookCoverUrl(b.cover_url)
             ?`<img class="book-cover-image" src="${esc(getSafeBookCoverUrl(b.cover_url))}" alt="" loading="lazy" decoding="async">`
             :`<span class="book-cover-mark">3/4</span><span class="book-cover-title">${esc(b.title||"كتاب")}</span>`}
@@ -1862,7 +1977,7 @@ function renderBooks(books){
 }
 $("booksGrid").addEventListener("error",event=>{
   const image=event.target.closest(".book-cover-image");
-  if(image)image.remove();
+  if(image)showBookCoverFallback(image.closest(".book-cover"),image.closest(".book-cover").dataset.bookTitle);
 },true);
 
 function renderBookDetailNotes(notes,error){
@@ -1928,9 +2043,20 @@ async function openBookDetails(book){
         <label>عدد الصفحات
           <input name="pages" type="number" min="1" step="1" value="${book.pages?esc(book.pages):""}" inputmode="numeric">
         </label>
-        <label class="book-edit-wide">رابط الغلاف (اختياري)
-          <input name="cover_url" type="url" inputmode="url" value="${esc(book.cover_url||"")}" placeholder="https://…">
-        </label>
+        <div class="book-edit-wide book-cover-field">
+          <label>رابط الغلاف (اختياري)
+            <input name="cover_url" type="url" inputmode="url" value="${esc(book.cover_url||"")}" placeholder="https://…">
+          </label>
+          <div class="book-cover-editor">
+            <div class="book-cover-upload">
+              <label>رفع صورة من الجهاز
+                <input class="book-cover-file" type="file" accept="image/*">
+              </label>
+              <div class="book-cover-preview" aria-live="polite">ستظهر معاينة الغلاف هنا.</div>
+            </div>
+            <p class="status book-cover-status" role="status"></p>
+          </div>
+        </div>
         <label>حالة الكتاب
           <select name="status">
             ${["على قائمة القراءة","قيد القراءة","تمت قراءته"].map(value=>`<option value="${esc(value)}" ${book.status===value?"selected":""}>${esc(value)}</option>`).join("")}
@@ -1959,6 +2085,8 @@ async function openBookDetails(book){
       </div>
     </section>
   `;
+  const editForm=$("bookDetailsContent").querySelector(".book-edit-form");
+  if(editForm)setupBookCoverEditor(editForm);
   const dialog=$("book-details");
   dialog.dataset.bookId=String(book.id);
   dialog.dataset.closing="false";
@@ -2035,7 +2163,12 @@ async function updateExistingBook(bookId,values){
 async function deleteExistingBook(bookId){
   await getCurrentMemberForBookMutation();
   const {data,error}=await db.from("books").delete().eq("id",bookId).select("id").maybeSingle();
-  if(error)throw error;
+  if(error){
+    if(error.code==="23503"||/foreign key|book_court_cases_book_id_fkey/i.test(error.message||"")){
+      throw new Error("لا يمكن حذف الكتاب لأنه مرتبط بسجلات أخرى، مثل قضية في محكمة الكتب. عالج السجلات المرتبطة أولًا ثم أعد المحاولة.");
+    }
+    throw error;
+  }
   if(!data)throw new Error("لم يُحذف الكتاب؛ قد لا تملك صلاحية حذفه أو أنه لم يعد موجودًا.");
 }
 
@@ -2058,7 +2191,7 @@ $("bookDetailsContent").addEventListener("click",async event=>{
   const dialog=$("book-details");
   const book=allBooks.find(item=>String(item.id)===dialog.dataset.bookId);
   if(!book)return;
-  if(!window.confirm(`هل أنت متأكد من حذف «${book.title}»؟ سيؤدي ذلك إلى حذف الهوامش وتقدم القراءة المرتبطين به. قد يمنع وجود قضية كتاب مفتوحة إتمام الحذف.`))return;
+  if(!window.confirm(`هل أنت متأكد من حذف «${book.title}»؟ سيؤدي ذلك إلى حذف الهوامش وتقدم القراءة المرتبطين به. وقد يمنع وجود سجلات مرتبطة، مثل قضية في محكمة الكتب، إتمام الحذف.`))return;
   const button=event.target.closest(".book-delete-action");
   button.disabled=true;
   try{
@@ -3796,6 +3929,7 @@ $("bookForm").addEventListener("submit",async e=>{
       author:$("author").value.trim()||null,
       category:$("category").value,
       pages:Number($("pages").value)||null,
+      cover_url:$("bookCoverUrl").value.trim()||null,
       status:$("bookStatus").value,
       notes:$("notes").value.trim()||null
     });
@@ -3803,6 +3937,7 @@ $("bookForm").addEventListener("submit",async e=>{
     status($("addStatus"),"تم حفظ الكتاب بنجاح ✓","ok");
 
     e.target.reset();
+    $("bookCoverUrl").dispatchEvent(new Event("input"));
 
     await loadBooks();
     refreshAwardReferences();
@@ -4117,7 +4252,7 @@ function buildAgentActionRequest(action){
   return {question,context};
 }
 function isBookMutationQuestion(question){
-  return /كتاب/u.test(question)&&/(?:عدّل|عدل|تعديل|تغيير|غيّر|غير|حدّث|حدث|استبدل|احذف|حذف|امسح|إزالة|ازالة|غيّر|تحديث).{0,30}(?:كتاب|عنوان|مؤلف|غلاف|صورة)|(?:كتاب|العنوان|المؤلف|الغلاف|الصورة).{0,30}(?:احذف|حذف|امسح|عدّل|عدل|غيّر|غير|حدّث|حدث|استبدل)/u.test(question);
+  return /كتاب|الكتاب|مكتبة|books?/iu.test(question)&&/(?:عدّل|عدل|تعديل|تغيير|غيّر|غير|حدّث|حدث|استبدل|احذف|حذف|امسح|إزالة|ازالة|تحديث|update|change|set|clear|delete|remove)/iu.test(question);
 }
 async function askClubAssistant(question,history=[],bookCatalog=[]){
   const {data,error}=await db.functions.invoke('club-agent',{

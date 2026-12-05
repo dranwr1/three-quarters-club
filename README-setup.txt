@@ -40,6 +40,23 @@ be verified and are intentionally skipped.
 4. Upload index.html AND IMG_2885.jpeg to the repository root (same folder), commit.
 5. Test on one device, then sign in using the same account on another device.
 
+Optional book-cover uploads:
+- In Supabase Dashboard > Storage, create a public bucket named book-covers.
+- To allow signed-in club members to upload only into their own member folder,
+  run this policy in SQL Editor after confirming public.members(id, user_id):
+
+  create policy "book_covers_member_upload"
+  on storage.objects for insert to authenticated
+  with check (
+    bucket_id = 'book-covers'
+    and (storage.foldername(name))[1] = (
+      select id::text from public.members where user_id = auth.uid()
+    )
+  );
+
+If the bucket is not configured, book-cover uploads show setup guidance; members
+can still paste a cover URL directly.
+
 Security notes:
 - Do not put a Supabase service_role key in the HTML.
 - Publishable/anon key is intended for browser use; RLS is what protects data.

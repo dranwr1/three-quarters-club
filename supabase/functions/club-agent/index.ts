@@ -301,58 +301,55 @@ async function searchGoogleBooks(bookQuery: string) {
   const url = `https://www.googleapis.com/books/v1/volumes?q=${encodeURIComponent(bookQuery)}&maxResults=1&langRestrict=ar`;
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), 8_000);
-  let response: Response;
   try {
-    response = await fetch(url, { signal: controller.signal });
+    const response = await fetch(url, { signal: controller.signal });
+    if (!response.ok) {
+      console.error("Google Books search returned HTTP", response.status, response.statusText);
+      return null;
+    }
+
+    const result: unknown = await response.json();
+    if (!result || typeof result !== "object" || Array.isArray(result)) {
+      console.error("Google Books search returned an invalid response shape.");
+      return null;
+    }
+    const items = (result as JsonRecord).items;
+    if (!Array.isArray(items) || !items.length || !items[0] ||
+      typeof items[0] !== "object" || Array.isArray(items[0])) return null;
+    const volumeInfo = (items[0] as JsonRecord).volumeInfo;
+    if (!volumeInfo || typeof volumeInfo !== "object" || Array.isArray(volumeInfo)) return null;
+
+    const info = volumeInfo as JsonRecord;
+    const title = typeof info.title === "string" ? info.title.trim() : "";
+    if (!title || title.length > 200) return null;
+    const authors = Array.isArray(info.authors)
+      ? info.authors.filter((author): author is string => typeof author === "string")
+      : [];
+    const pageCount = Number.isInteger(info.pageCount) && Number(info.pageCount) > 0
+      ? Number(info.pageCount)
+      : null;
+    const imageLinks = info.imageLinks && typeof info.imageLinks === "object" &&
+        !Array.isArray(info.imageLinks)
+      ? info.imageLinks as JsonRecord
+      : {};
+
+    return {
+      title,
+      author: authors.length ? authors.join(", ").slice(0, 300) : null,
+      pages: pageCount,
+      category: mapGoogleBookCategory(info.categories),
+      cover_url: getHighQualityGoogleBookCover(imageLinks.thumbnail),
+    };
   } catch (error) {
     if (controller.signal.aborted) {
-      throw new RequestError("استغرق البحث في Google Books وقتًا أطول من المتوقع؛ حاول مرة أخرى.", 504);
+      console.error("Google Books search timed out after 8000ms:", error);
+    } else {
+      console.error("Google Books search failed:", error);
     }
-    console.error("Google Books search failed:", error);
-    throw new RequestError("تعذر الاتصال بخدمة البحث عن الكتب؛ حاول مرة أخرى.", 502);
+    return null;
   } finally {
     clearTimeout(timeoutId);
   }
-  if (!response.ok) {
-    console.error("Google Books search returned HTTP", response.status);
-    throw new RequestError("تعذر البحث عن الكتاب حاليًا؛ حاول مرة أخرى.", 502);
-  }
-
-  let result: unknown;
-  try {
-    result = await response.json();
-  } catch (error) {
-    console.error("Google Books search returned invalid JSON:", error);
-    throw new RequestError("وصل رد غير صالح من خدمة البحث عن الكتب؛ حاول مرة أخرى.", 502);
-  }
-  if (!result || typeof result !== "object" || Array.isArray(result)) return null;
-  const items = (result as JsonRecord).items;
-  if (!Array.isArray(items) || !items.length || !items[0] ||
-    typeof items[0] !== "object" || Array.isArray(items[0])) return null;
-  const volumeInfo = (items[0] as JsonRecord).volumeInfo;
-  if (!volumeInfo || typeof volumeInfo !== "object" || Array.isArray(volumeInfo)) return null;
-
-  const info = volumeInfo as JsonRecord;
-  const title = typeof info.title === "string" ? info.title.trim() : "";
-  if (!title || title.length > 200) return null;
-  const authors = Array.isArray(info.authors)
-    ? info.authors.filter((author): author is string => typeof author === "string")
-    : [];
-  const pageCount = Number.isInteger(info.pageCount) && Number(info.pageCount) > 0
-    ? Number(info.pageCount)
-    : null;
-  const imageLinks = info.imageLinks && typeof info.imageLinks === "object" &&
-      !Array.isArray(info.imageLinks)
-    ? info.imageLinks as JsonRecord
-    : {};
-
-  return {
-    title,
-    author: authors.length ? authors.join(", ").slice(0, 300) : null,
-    pages: pageCount,
-    category: mapGoogleBookCategory(info.categories),
-    cover_url: getHighQualityGoogleBookCover(imageLinks.thumbnail),
-  };
 }
 
 function fallbackQuiz(bookTitle: string, pagesRead: number, totalPages: number): string[] {
@@ -855,9 +852,18 @@ ${history ? `سياق المحادثة:\n${history}\n` : ""}سؤال العضو:
         const book = await searchGoogleBooks(bookQuery);
         if (!book) {
           return json({
-            answer: `لم أعثر على نتيجة مطابقة لـ «${bookQuery}» في Google Books بالعربية. راجعوا العنوان أو أرسلوا تفاصيل أوضح.`,
+            answer: `تعذر تأكيد بيانات «${bookQuery}» من Google Books الآن. هل تريد إضافة الكتاب بهذا الاسم؟ راجعوا الاسم قبل تأكيد الإضافة؛ المؤلف وعدد الصفحات والتصنيف والغلاف غير مؤكدة.`,
             fallback: false,
-            suggested_action: null,
+            suggested_action: {
+              type: "add_book",
+              book: {
+                title: bookQuery,
+                author: null,
+                pages: null,
+                category: "أخرى",
+                cover_url: null,
+              },
+            },
           });
         }
         const author = book.author || "غير محدد في Google Books";

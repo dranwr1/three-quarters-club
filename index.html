@@ -344,6 +344,52 @@ main.container{padding-top:1rem}
 .book-detail-empty{display:flex;align-items:center;justify-content:center;gap:10px;min-height:100px;padding:20px;border:1px dashed var(--line);border-radius:18px;color:var(--text-muted);text-align:center}
 .book-detail-spinner{width:20px;height:20px;flex:0 0 auto;border:2px solid color-mix(in srgb,var(--accent-color) 22%,transparent);border-top-color:var(--accent-color);border-radius:50%;animation:detail-spin .8s linear infinite}
 @keyframes detail-spin{to{transform:rotate(360deg)}}
+.book-card-footer-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.book-focus-start{min-height:44px;padding:8px 13px;border-radius:999px;font-size:13px}
+.reading-focus-dialog{
+ width:min(760px,94vw);max-width:none;max-height:min(92dvh,900px);margin:auto;padding:0;
+ overflow:auto;border:1px solid var(--line);border-radius:30px;
+ background:var(--bg-primary);color:var(--text-main);box-shadow:0 24px 80px #0005;
+ overscroll-behavior:contain;scrollbar-gutter:stable;
+}
+.reading-focus-dialog[open]{animation:focus-dialog-enter .28s ease both}
+.reading-focus-dialog::backdrop{background:#050a14c9;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+@keyframes focus-dialog-enter{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+.reading-focus-shell{display:grid;gap:20px;min-height:100%;padding:clamp(20px,5vw,38px);padding-bottom:calc(clamp(20px,5vw,38px) + env(safe-area-inset-bottom))}
+.reading-focus-header{display:flex;align-items:flex-start;justify-content:space-between;gap:14px}
+.reading-focus-heading{min-width:0}
+.reading-focus-heading h2{margin:8px 0;font-size:clamp(24px,5vw,34px);line-height:1.5;overflow-wrap:anywhere}
+.reading-focus-heading p{margin:0;color:var(--text-muted)}
+.reading-focus-close{flex:0 0 auto;min-height:44px}
+.focus-timer-card{display:grid;justify-items:center;gap:16px;padding:clamp(20px,5vw,38px);border:1px solid var(--line);border-radius:28px;background:var(--bg-card);text-align:center}
+.focus-timer-display{color:var(--accent-color);font-size:clamp(58px,15vw,100px);font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums;letter-spacing:.04em}
+.focus-timer-status{min-height:26px;margin:0;color:var(--text-muted)}
+.focus-presets,.focus-timer-actions,.focus-follow-up-actions{display:flex;justify-content:center;gap:9px;flex-wrap:wrap}
+.focus-presets button,.focus-timer-actions button,.focus-follow-up-actions button{min-height:48px}
+.focus-preset[aria-pressed="true"],.focus-mode[aria-pressed="true"]{background:var(--accent-color);color:var(--button-text);border-color:var(--accent-color)}
+.focus-timer-actions{width:100%}
+.focus-timer-actions #focusTimerToggle{min-width:145px}
+.focus-wrap-up{display:grid;gap:14px;padding:clamp(18px,4vw,26px);border:1px solid var(--line);border-radius:24px;background:var(--bg-card)}
+.focus-wrap-up h3{margin:0;color:var(--accent-color)}
+.focus-wrap-up>p{margin:0;color:var(--text-muted)}
+.focus-progress-form{grid-template-columns:minmax(0,1fr) auto;align-items:end}
+.focus-progress-form button{min-height:48px}
+.focus-wrap-up .status{margin:0}
+.focus-follow-up-actions{justify-content:flex-start}
+.focus-follow-up-actions #focusDismiss{background:transparent;color:var(--text-main);border-color:var(--line)}
+@media(max-width:650px){
+ .reading-focus-dialog{position:fixed;inset:0;width:100%;height:100dvh;max-height:100dvh;border:0;border-radius:0}
+ .reading-focus-shell{align-content:start;gap:16px;padding:calc(18px + env(safe-area-inset-top)) 16px calc(22px + env(safe-area-inset-bottom))}
+ .reading-focus-header{align-items:flex-start}
+ .focus-timer-card{gap:14px;border-radius:22px}
+ .focus-presets button,.focus-timer-actions button,.focus-follow-up-actions button{flex:1 1 125px}
+ .focus-progress-form{grid-template-columns:1fr}
+ .focus-progress-form button{width:100%}
+}
+@media(prefers-reduced-motion:reduce){
+ .reading-focus-dialog[open]{animation:none}
+ .reading-focus-dialog,.reading-focus-dialog *{scroll-behavior:auto!important;transition:none!important}
+}
 .book-detail-about{padding:18px;border-radius:20px}
 .book-detail-about h3{margin-top:0}
 .section-shortcut,.reading-quarter,.margin-note-card{border-radius:24px}
@@ -1043,6 +1089,51 @@ function renderCourt(){
   <div id="bookDetailsContent" class="book-details-content"></div>
 </dialog>
 
+<dialog id="reading-focus-dialog" class="reading-focus-dialog" aria-labelledby="readingFocusTitle">
+  <div class="reading-focus-shell">
+    <div class="reading-focus-header">
+      <div class="reading-focus-heading">
+        <span class="pill">جلسة قراءة هادئة</span>
+        <h2 id="readingFocusTitle">وضع القراءة المركزة</h2>
+        <p id="focusBookTitle"></p>
+      </div>
+      <button id="focusCloseButton" class="secondary reading-focus-close" type="button">إغلاق</button>
+    </div>
+    <div class="focus-timer-card">
+      <div id="focusTimerDisplay" class="focus-timer-display" role="timer" aria-live="off">25:00</div>
+      <p id="focusTimerStatus" class="focus-timer-status" role="status" aria-live="polite">اختر مدة وابدأ القراءة على مهل.</p>
+      <div class="focus-presets" role="group" aria-label="مدة جلسة القراءة">
+        <button class="secondary focus-preset" type="button" data-focus-minutes="15" aria-pressed="false">15 دقيقة</button>
+        <button class="secondary focus-preset" type="button" data-focus-minutes="25" aria-pressed="true">25 دقيقة</button>
+        <button class="secondary focus-preset" type="button" data-focus-minutes="45" aria-pressed="false">45 دقيقة</button>
+        <button class="secondary focus-mode" type="button" data-focus-mode="up" aria-pressed="false">عدّ تصاعدي</button>
+      </div>
+      <div class="focus-timer-actions">
+        <button id="focusTimerToggle" type="button">ابدأ المؤقت</button>
+        <button id="focusTimerReset" class="secondary" type="button">إعادة ضبط</button>
+        <button id="focusFinishSession" class="secondary" type="button">إنهاء الجلسة</button>
+      </div>
+    </div>
+    <section id="focusWrapUp" class="focus-wrap-up hidden" aria-labelledby="focusWrapUpTitle">
+      <h3 id="focusWrapUpTitle">أحسنت القراءة 🌿</h3>
+      <p>سجّل الصفحات التي قرأتها في هذه الجلسة أو انتقل مباشرةً إلى متابعة الكتاب وكتابة هامش.</p>
+      <form id="focusProgressForm" class="focus-progress-form">
+        <label class="meta" for="focusPagesRead">صفحات جديدة قرأتها
+          <input id="focusPagesRead" type="number" min="1" step="1" inputmode="numeric" placeholder="عدد الصفحات">
+        </label>
+        <button id="focusSaveProgress" type="submit">حفظ تقدمي</button>
+      </form>
+      <p id="focusProgressHint" class="small-note"></p>
+      <div id="focusProgressStatus" class="status" role="status"></div>
+      <div class="focus-follow-up-actions">
+        <button class="secondary focus-navigation" type="button" data-focus-target="reading-meter">📊 فتح مؤشر القراءة</button>
+        <button class="secondary focus-navigation" type="button" data-focus-target="margin-notes">📝 إضافة هامش</button>
+        <button id="focusDismiss" class="secondary" type="button">إغلاق وضع التركيز</button>
+      </div>
+    </section>
+  </div>
+</dialog>
+
 <footer class="footer">3/4 — كل واحد فينا ربع مثقف © 2026</footer>
 
 <script>
@@ -1703,7 +1794,10 @@ function renderBooks(books){
       `:""}
       <div class="book-card-footer">
         <span class="book-pages">${b.pages?`${esc(b.pages)} صفحة`:"عدد الصفحات غير محدد"}</span>
-        <button class="secondary book-open-button" type="button" data-book-id="${esc(b.id)}" aria-label="تفاصيل كتاب ${esc(b.title)}">التفاصيل</button>
+        <div class="book-card-footer-actions">
+          ${b.status==="قيد القراءة"?`<button class="secondary book-focus-start" type="button" data-focus-book-id="${esc(b.id)}" aria-label="بدء جلسة تركيز لكتاب ${esc(b.title||"الكتاب")}">🎧 ابدأ التركيز</button>`:""}
+          <button class="secondary book-open-button" type="button" data-book-id="${esc(b.id)}" aria-label="تفاصيل كتاب ${esc(b.title)}">التفاصيل</button>
+        </div>
       </div>
     </article>
   `).join("");
@@ -1749,6 +1843,7 @@ async function showBookDetails(event){
       <div class="book-detail-meta"><span>التصنيف</span><b>${esc(book.category||"أخرى")}</b></div>
       <div class="book-detail-meta"><span>عدد الصفحات</span><b>${book.pages?`${esc(book.pages)} صفحة`:"غير محدد"}</b></div>
     </div>
+    ${book.status==="قيد القراءة"?`<p><button class="secondary book-focus-start" type="button" data-focus-book-id="${esc(book.id)}">🎧 ابدأ جلسة تركيز لهذا الكتاب</button></p>`:""}
     ${book.notes?`<div class="panel book-detail-about"><h3>عن الكتاب</h3><p>${esc(book.notes)}</p></div>`:""}
     <section aria-labelledby="bookNotesHeading">
       <div class="head">
@@ -1817,6 +1912,279 @@ $("book-details").addEventListener("cancel",event=>{
 $("book-details").addEventListener("click",event=>{
   if(event.target===event.currentTarget||event.target.closest(".book-details-close")){
     closeBookDetails();
+  }
+});
+
+let focusBookId=null;
+let focusTimerMode="down";
+let focusTimerDuration=25*60;
+let focusTimerElapsed=0;
+let focusTimerStartedAt=null;
+let focusTimerInterval=null;
+let focusSessionEnded=false;
+
+function getFocusElapsedSeconds(){
+  return focusTimerElapsed+(focusTimerStartedAt===null?0:Math.floor((Date.now()-focusTimerStartedAt)/1000));
+}
+
+function formatFocusTime(totalSeconds){
+  const minutes=Math.floor(totalSeconds/60);
+  const seconds=totalSeconds%60;
+  return `${String(minutes).padStart(2,"0")}:${String(seconds).padStart(2,"0")}`;
+}
+
+function renderFocusTimer(){
+  const elapsed=getFocusElapsedSeconds();
+  const remaining=focusTimerMode==="down"?Math.max(focusTimerDuration-elapsed,0):elapsed;
+  $("focusTimerDisplay").textContent=formatFocusTime(remaining);
+  $("focusTimerDisplay").setAttribute("aria-label",focusTimerMode==="down"?"الوقت المتبقي":"الوقت المنقضي");
+  $("focusTimerToggle").textContent=focusTimerStartedAt===null?"ابدأ المؤقت":"إيقاف مؤقت";
+}
+
+function clearFocusTimerInterval(){
+  if(focusTimerInterval!==null){
+    clearInterval(focusTimerInterval);
+    focusTimerInterval=null;
+  }
+}
+
+function showFocusWrapUp(message){
+  $("focusWrapUp").classList.remove("hidden");
+  $("focusTimerStatus").textContent=message;
+  $("focusFinishSession").classList.add("hidden");
+  $("focusTimerToggle").disabled=focusSessionEnded;
+  const book=allBooks.find(item=>String(item.id)===focusBookId);
+  if(book)updateFocusProgressForm(book);
+}
+
+function finishFocusTimer(){
+  focusTimerElapsed=focusTimerDuration;
+  focusTimerStartedAt=null;
+  focusSessionEnded=true;
+  clearFocusTimerInterval();
+  renderFocusTimer();
+  showFocusWrapUp("انتهت مدة التركيز. خذ استراحة قصيرة أو سجّل ما أنجزته.");
+}
+
+function pauseFocusTimer(){
+  if(focusTimerStartedAt===null)return;
+  focusTimerElapsed=getFocusElapsedSeconds();
+  focusTimerStartedAt=null;
+  clearFocusTimerInterval();
+  if(focusTimerMode==="down"&&focusTimerElapsed>=focusTimerDuration){
+    finishFocusTimer();
+    return;
+  }
+  renderFocusTimer();
+  $("focusTimerStatus").textContent="المؤقت متوقف مؤقتًا.";
+}
+
+function resetFocusTimer(){
+  clearFocusTimerInterval();
+  focusTimerElapsed=0;
+  focusTimerStartedAt=null;
+  focusSessionEnded=false;
+  $("focusWrapUp").classList.add("hidden");
+  $("focusFinishSession").classList.remove("hidden");
+  $("focusTimerToggle").disabled=false;
+  $("focusTimerStatus").textContent="اختر مدة وابدأ القراءة على مهل.";
+  renderFocusTimer();
+}
+
+function startFocusTimer(){
+  if(focusTimerStartedAt!==null){
+    pauseFocusTimer();
+    return;
+  }
+  if(focusSessionEnded)return;
+  if(focusTimerMode==="down"&&focusTimerElapsed>=focusTimerDuration)resetFocusTimer();
+  focusTimerStartedAt=Date.now();
+  $("focusTimerStatus").textContent=focusTimerMode==="down"?"جلسة التركيز جارية. خذ وقتك مع الكتاب.":"العدّ التصاعدي بدأ.";
+  clearFocusTimerInterval();
+  focusTimerInterval=setInterval(()=>{
+    if(focusTimerMode==="down"&&getFocusElapsedSeconds()>=focusTimerDuration){
+      finishFocusTimer();
+      return;
+    }
+    renderFocusTimer();
+  },1000);
+  renderFocusTimer();
+}
+
+function selectFocusPreset(minutes){
+  focusTimerMode="down";
+  focusTimerDuration=minutes*60;
+  document.querySelectorAll(".focus-preset").forEach(button=>{
+    button.setAttribute("aria-pressed",String(Number(button.dataset.focusMinutes)===minutes));
+  });
+  document.querySelectorAll(".focus-mode").forEach(button=>button.setAttribute("aria-pressed","false"));
+  resetFocusTimer();
+}
+
+function selectFocusTimerMode(mode){
+  focusTimerMode=mode;
+  focusTimerDuration=0;
+  document.querySelectorAll(".focus-preset").forEach(button=>button.setAttribute("aria-pressed","false"));
+  document.querySelectorAll(".focus-mode").forEach(button=>{
+    button.setAttribute("aria-pressed",String(button.dataset.focusMode===mode));
+  });
+  resetFocusTimer();
+}
+
+function updateFocusProgressForm(book){
+  const input=$("focusPagesRead");
+  const button=$("focusSaveProgress");
+  const member=getCurrentMember();
+  const bookId=String(book.id);
+  const totalPages=Number(book.pages);
+  const hasProgress=bookPagesReadByCurrentMember.has(bookId);
+  const currentPages=bookPagesReadByCurrentMember.get(bookId)||0;
+  const validTotal=Number.isInteger(totalPages)&&totalPages>0;
+  const remainingPages=validTotal?Math.max(totalPages-currentPages,0):0;
+  const canSave=!!member&&hasProgress&&validTotal&&remainingPages>0;
+  input.max=String(remainingPages);
+  input.disabled=!canSave;
+  button.disabled=!canSave;
+  $("focusProgressHint").textContent=!member
+    ?"سجّل الدخول واربط حسابك بعضوية النادي لتسجيل تقدمك."
+    :!validTotal
+      ?"عدد صفحات الكتاب غير محدد؛ يمكنك الانتقال لمؤشر القراءة أو إضافة هامش."
+      :!hasProgress
+        ?"تعذر تحميل تقدمك الحالي؛ حدّث بيانات الكتاب قبل التسجيل."
+        :remainingPages>0
+          ?`تقدمك الحالي ${currentPages} من ${totalPages} صفحة. يمكنك تسجيل ${remainingPages} صفحة إضافية.`
+          :"وصل تقدمك إلى آخر صفحة في الكتاب.";
+}
+
+function openFocusMode(event){
+  const button=event.target.closest(".book-focus-start");
+  if(!button)return;
+  const book=allBooks.find(item=>String(item.id)===button.dataset.focusBookId);
+  if(!book)return;
+  focusBookId=String(book.id);
+  $("focusBookTitle").textContent=`${book.title||"كتاب"}${book.author?` · ${book.author}`:""}`;
+  $("focusPagesRead").value="";
+  status($("focusProgressStatus"),"");
+  focusTimerMode="down";
+  focusTimerDuration=25*60;
+  document.querySelectorAll(".focus-preset").forEach(button=>{
+    button.setAttribute("aria-pressed",String(Number(button.dataset.focusMinutes)===25));
+  });
+  document.querySelectorAll(".focus-mode").forEach(button=>button.setAttribute("aria-pressed","false"));
+  resetFocusTimer();
+  updateFocusProgressForm(book);
+  const bookDetails=$("book-details");
+  if(bookDetails.open)bookDetails.close();
+  $("reading-focus-dialog").showModal();
+  $("focusTimerToggle").focus();
+}
+
+$("booksGrid").addEventListener("click",openFocusMode);
+$("bookDetailsContent").addEventListener("click",openFocusMode);
+document.querySelectorAll(".focus-preset").forEach(button=>{
+  button.addEventListener("click",()=>selectFocusPreset(Number(button.dataset.focusMinutes)));
+});
+document.querySelectorAll(".focus-mode").forEach(button=>{
+  button.addEventListener("click",()=>selectFocusTimerMode(button.dataset.focusMode));
+});
+$("focusTimerToggle").addEventListener("click",startFocusTimer);
+$("focusTimerReset").addEventListener("click",resetFocusTimer);
+$("focusFinishSession").addEventListener("click",()=>{
+  if(focusTimerStartedAt!==null)pauseFocusTimer();
+  if(focusTimerMode==="down"&&focusTimerElapsed>=focusTimerDuration){
+    finishFocusTimer();
+    return;
+  }
+  focusSessionEnded=true;
+  showFocusWrapUp("تم إنهاء جلسة التركيز. سجّل تقدمك أو تابع القراءة لاحقًا.");
+});
+function requestCloseFocusMode(){
+  const dialog=$("reading-focus-dialog");
+  if(!dialog.open)return;
+  if(!$("focusWrapUp").classList.contains("hidden")){
+    dialog.close();
+    return;
+  }
+  if(focusTimerStartedAt!==null||focusTimerElapsed>0){
+    if(focusTimerStartedAt!==null)pauseFocusTimer();
+    if(!$("focusWrapUp").classList.contains("hidden"))return;
+    focusSessionEnded=true;
+    showFocusWrapUp("أُنهيت جلسة التركيز. سجّل ما قرأته أو انتقل إلى أحد أقسام النادي.");
+    return;
+  }
+  dialog.close();
+}
+$("focusCloseButton").addEventListener("click",requestCloseFocusMode);
+$("focusDismiss").addEventListener("click",()=>$("reading-focus-dialog").close());
+$("reading-focus-dialog").addEventListener("cancel",event=>{
+  event.preventDefault();
+  requestCloseFocusMode();
+});
+$("reading-focus-dialog").addEventListener("close",()=>{
+  if(focusTimerStartedAt!==null)pauseFocusTimer();
+});
+
+$("focusProgressForm").addEventListener("submit",async event=>{
+  event.preventDefault();
+  const book=allBooks.find(item=>String(item.id)===focusBookId);
+  const member=getCurrentMember();
+  const input=$("focusPagesRead");
+  const button=$("focusSaveProgress");
+  const pagesThisSession=Number(input.value);
+  button.disabled=true;
+  try{
+    if(!book||!member)throw new Error("تعذر العثور على الكتاب أو العضو؛ سجّل الدخول واربط حسابك بعضوية النادي.");
+    const bookId=String(book.id);
+    if(!bookPagesReadByCurrentMember.has(bookId))throw new Error("تقدمك الحالي غير متاح؛ حدّث بيانات الكتب وحاول مجددًا.");
+    const currentPages=bookPagesReadByCurrentMember.get(bookId)||0;
+    const totalPages=Number(book.pages);
+    if(!Number.isInteger(pagesThisSession)||pagesThisSession<1||!Number.isInteger(totalPages)||
+      pagesThisSession>totalPages-currentPages){
+      throw new Error(`أدخل عددًا صحيحًا من 1 إلى ${Math.max(totalPages-currentPages,0)} صفحة.`);
+    }
+
+    await saveBookReadingProgress(book,member,currentPages+pagesThisSession);
+    updateBookProgressLocally(book,member,currentPages+pagesThisSession);
+    $("readingBookSelect").value=bookId;
+    const result=await loadReadingProgress();
+    filterBooks();
+    if(result.error){
+      status($("focusProgressStatus"),`تم حفظ التقدم، لكن تعذر تحديث المؤشر: ${result.error.message||result.error}`,"err");
+    }else if(result.rewardError){
+      status($("focusProgressStatus"),`تم حفظ التقدم، لكن تعذر تسجيل مكافأة الإتمام: ${result.rewardError.message}`,"err");
+    }else{
+      status($("focusProgressStatus"),result.rewardsAdded?"تم تسجيل الصفحات وإضافة 20 نقطة لإنجاز إتمام الكتاب.":"تم تسجيل صفحات الجلسة وتحديث تقدمك.","ok");
+    }
+    input.value="";
+    updateFocusProgressForm(book);
+  }catch(error){
+    status($("focusProgressStatus"),"تعذر تسجيل صفحات الجلسة: "+error.message,"err");
+    console.error("Focus reading progress update failed:",error);
+  }finally{
+    if(button.isConnected)button.disabled=false;
+    if(book)updateFocusProgressForm(book);
+  }
+});
+
+$("focusWrapUp").addEventListener("click",event=>{
+  const button=event.target.closest(".focus-navigation");
+  if(!button)return;
+  const target=button.dataset.focusTarget;
+  const book=allBooks.find(item=>String(item.id)===focusBookId);
+  const tab=tabNavbar.querySelector(`.tab-btn[data-target="${target}"]`);
+  if(!book||!tab)return;
+  if(target==="margin-notes"){
+    $("marginNoteBook").value=String(book.id);
+    $("marginBookFilter").value=String(book.id);
+  }
+  $("reading-focus-dialog").close();
+  tab.click();
+  if(target==="reading-meter"){
+    $("readingBookSelect").value=String(book.id);
+    $("readingBookSelect").dispatchEvent(new Event("change"));
+  }else if(target==="margin-notes"){
+    $("marginBookFilter").dispatchEvent(new Event("change"));
+    $("marginNoteContent").focus();
   }
 });
 

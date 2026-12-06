@@ -44,6 +44,8 @@ Book PDF uploads:
 - In Supabase Dashboard > SQL Editor, run:
   supabase/migrations/202612050002_book_pdf_url.sql
 - In Supabase Dashboard > Storage, create a public bucket named book-pdfs.
+- Set its file size limit to 50 MiB and allowed MIME types to
+  application/pdf.
 - To allow signed-in club members to upload only into their own member folder,
   run this policy in SQL Editor after confirming public.members(id, user_id):
 
@@ -58,6 +60,8 @@ Book PDF uploads:
 
 Optional book-cover uploads:
 - In Supabase Dashboard > Storage, create a public bucket named book-covers.
+- Set its file size limit to 5 MiB and allowed MIME types to
+  image/jpeg, image/png, image/webp, image/gif, and image/avif.
 - To allow signed-in club members to upload only into their own member folder,
   run this policy in SQL Editor after confirming public.members(id, user_id):
 

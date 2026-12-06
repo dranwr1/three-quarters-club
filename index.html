@@ -1096,7 +1096,7 @@ function renderCourt(){
 <input id="bookCoverUrl" name="cover_url" type="url" inputmode="url" placeholder="https://…">
 <div class="book-cover-upload">
 <label>رفع صورة من الجهاز
-<input class="book-cover-file" type="file" accept="image/*">
+<input class="book-cover-file" type="file" accept=".jpg,.jpeg,.png,.webp,.gif,.avif">
 </label>
 <div class="book-cover-preview" aria-live="polite">ستظهر معاينة الغلاف هنا.</div>
 </div>
@@ -1987,9 +1987,10 @@ function setupBookCoverEditor(form){
   fileInput.addEventListener("change",async()=>{
     const file=fileInput.files?.[0];
     if(!file)return;
-    if(!file.type.startsWith("image/")){
+    const allowedMimeTypes=["image/jpeg","image/png","image/webp","image/gif","image/avif"];
+    if(!allowedMimeTypes.includes(file.type)){
       fileInput.value="";
-      status(message,"الملف المحدد ليس صورة؛ اختر ملفًا بصيغة صورة.","err");
+      status(message,"صيغة صورة الغلاف غير مدعومة؛ استخدم JPEG أو PNG أو WebP أو GIF أو AVIF.","err");
       return;
     }
     if(file.size>5*1024*1024){
@@ -2045,6 +2046,11 @@ function setupBookPdfEditor(form){
   fileInput.addEventListener("change",async()=>{
     const file=fileInput.files?.[0];
     if(!file)return;
+    if(file.size>50*1024*1024){
+      fileInput.value="";
+      status(message,"حجم ملف PDF يتجاوز 50 ميجابايت.","err");
+      return;
+    }
     const validMimeType=["","application/pdf","application/octet-stream"].includes(file.type);
     if(!/\.pdf$/i.test(file.name)||!validMimeType){
       fileInput.value="";
@@ -2464,7 +2470,7 @@ async function openBookDetails(book){
           <div class="book-cover-editor">
             <div class="book-cover-upload">
               <label>رفع صورة من الجهاز
-                <input class="book-cover-file" type="file" accept="image/*">
+                <input class="book-cover-file" type="file" accept=".jpg,.jpeg,.png,.webp,.gif,.avif">
               </label>
               <div class="book-cover-preview" aria-live="polite">ستظهر معاينة الغلاف هنا.</div>
             </div>

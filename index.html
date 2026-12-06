@@ -84,6 +84,14 @@ button:disabled{opacity:.55;cursor:not-allowed}
 .admin-member-controls{display:grid;grid-template-columns:minmax(100px,1fr) repeat(3,auto);align-items:end;gap:8px}
 .admin-member-controls label{font-size:12px;color:var(--muted)}
 .admin-member-controls input{min-width:0;padding:8px}
+.admin-member-governance{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,auto);align-items:end;gap:8px}
+.admin-member-role{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:8px}
+.admin-member-role label{font-size:12px;color:var(--muted)}
+.admin-member-role select{min-width:0;padding:8px}
+.admin-member-role button,.admin-member-access button{white-space:nowrap}
+.admin-member-access{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.admin-member-access-indicator{font-size:12px;color:var(--muted)}
+.admin-member-revoke{background:transparent;color:var(--err,#ff9c8a);border-color:var(--err,#ff9c8a)}
 .admin-member-delete{background:transparent;color:var(--err,#ff9c8a);border-color:var(--err,#ff9c8a)}
 .small-note{font-size:12px;color:var(--muted);line-height:1.8}
 .topbar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
@@ -622,6 +630,9 @@ button{border-radius:14px}
  .admin-member-controls{grid-template-columns:repeat(2,minmax(0,1fr))}
  .admin-member-controls label{grid-column:1/-1}
  .admin-member-controls button{width:100%;padding-inline:8px}
+ .admin-member-governance{grid-template-columns:minmax(0,1fr)}
+ .admin-member-role{grid-template-columns:minmax(0,1fr)}
+ .admin-member-role button,.admin-member-access button{width:100%}
  .member-details-dialog{width:min(100%,600px);max-height:92dvh;border-radius:24px}
  .member-details-shell{padding:18px 16px calc(22px + env(safe-area-inset-bottom))}
 }
@@ -1478,6 +1489,7 @@ let rouletteSpins = [];
 let rouletteRotation = 0;
 let rouletteAnimating = false;
 let activeUserId = null;
+let adminMemberIds = null;
 let legacyCourtData = loadLegacyCourtData();
 let courtData = {activeSessionId:null,sessions:[]};
 let courtRealtimeChannel = null;
@@ -1485,6 +1497,7 @@ let courtReloadTimer = null;
 let courtConnected = false;
 
 const CLUB_ADMIN_ID = "6d11154d-af6b-4872-9252-df019a0226f8";
+const CLUB_ROLE_OPTIONS = ["عضو","مشرف","عضو مؤسس"];
 const MEMBER_AVATAR_BUCKET = "member-avatars";
 const $ = id => document.getElementById(id);
 
@@ -1690,6 +1703,10 @@ function esc(v){
   }[c]));
 }
 
+function getMemberDisplayRole(member){
+  return member.role||(FOUNDING_MEMBER_IDS.has(member.id)?"عضو مؤسس":"عضو النادي");
+}
+
 function getBookReviewQuestionStore(){
   let serialized;
   try{
@@ -1754,6 +1771,7 @@ async function showApp(session){
   if(!session){
     stopCourtRealtime();
     activeUserId=null;
+    adminMemberIds=null;
     memberCardReturnFocus=null;
     const memberDetailsDialog=$("member-details-dialog");
     if(memberDetailsDialog.open)memberDetailsDialog.close();
@@ -1813,6 +1831,7 @@ async function showApp(session){
   }
 
   $("adminPointsBox").classList.toggle("hidden",user.id!==CLUB_ADMIN_ID);
+  adminMemberIds=null;
 
   await loadClubData();
   await loadBooks();
@@ -3677,7 +3696,11 @@ async function loadClubData(){
 
       db.from("points")
         .select("id,member_id,achievement,points,created_at,achievement_key,reference_id")
-        .order("created_at",{ascending:false})
+        .order("created_at",{ascending:false}),
+
+      activeUserId===CLUB_ADMIN_ID
+        ?db.from("club_admins").select("member_id")
+        :Promise.resolve({data:[],error:null})
     ]);
 
     if(results[0].error)throw results[0].error;
@@ -3685,6 +3708,21 @@ async function loadClubData(){
 
     allMembers=results[0].data||[];
     allPoints=results[1].data||[];
+    if(activeUserId===CLUB_ADMIN_ID){
+      if(results[2].error){
+        adminMemberIds=null;
+        status(
+          $("adminMembersStatus"),
+          `تعذر تحميل حالة المديرين: ${getAdminMemberErrorMessage(results[2].error)}`,
+          "err"
+        );
+        console.error("Club admin list could not be loaded:",results[2].error);
+      }else{
+        adminMemberIds=new Set((results[2].data||[]).map(row=>String(row.member_id)));
+      }
+    }else{
+      adminMemberIds=new Set();
+    }
 
     renderClubData();
     fillAwardMembers();
@@ -4206,7 +4244,7 @@ function renderCurrentMemberProfile(){
     :null;
   const {shelf}=getMemberBookCollections(member);
   $("profileMemberName").textContent=member.name||"عضو النادي";
-  $("profileMemberRole").textContent=FOUNDING_MEMBER_IDS.has(member.id)?"عضو مؤسس":member.role||"عضو النادي";
+  $("profileMemberRole").textContent=getMemberDisplayRole(member);
   renderCurrentMemberAvatar(member);
   $("profileAchievements").innerHTML=getMemberAchievementLabels(member,stats)
     .map(achievement=>`<span class="profile-badge">${esc(achievement)}</span>`).join("");
@@ -4280,7 +4318,7 @@ function renderMemberCards(){
           ${renderMemberAvatar(member)}
           <div class="member-card-identity">
             <h3>${esc(member.name||"عضو")}</h3>
-            <span class="member-card-role">${esc(FOUNDING_MEMBER_IDS.has(member.id)?"عضو مؤسس":member.role||"عضو النادي")}</span>
+            <span class="member-card-role">${esc(getMemberDisplayRole(member))}</span>
           </div>
           <span class="member-points">${totalPoints} نقطة</span>
         </div>
@@ -4328,7 +4366,7 @@ async function openMemberDetails(memberId,trigger){
         ${renderMemberAvatar(member,"profile-avatar",avatarUrl)}
         <div>
           <h3>${esc(member.name||"عضو النادي")}</h3>
-          <div class="meta">${esc(FOUNDING_MEMBER_IDS.has(member.id)?"عضو مؤسس":member.role||"عضو النادي")}</div>
+          <div class="meta">${esc(getMemberDisplayRole(member))}</div>
         </div>
       </div>
       <p class="member-details-bio">${esc(profile.bio||"لم يضف هذا العضو نبذة شخصية بعد.")}</p>
@@ -4811,11 +4849,38 @@ function renderAdminMembers(){
     const total=allPoints
       .filter(point=>String(point.member_id)===String(member.id))
       .reduce((sum,point)=>sum+(Number(point.points)||0),0);
-    const role=FOUNDING_MEMBER_IDS.has(member.id)?"عضو مؤسس":member.role||"عضو النادي";
+    const role=getMemberDisplayRole(member);
+    const selectedRole=member.role||(FOUNDING_MEMBER_IDS.has(member.id)?"عضو مؤسس":"عضو");
+    const roleOptions=[...CLUB_ROLE_OPTIONS];
+    if(!roleOptions.includes(selectedRole))roleOptions.push(selectedRole);
+    const currentSuperAdmin=member.user_id===activeUserId;
+    const isAdmin=currentSuperAdmin||adminMemberIds?.has(String(member.id));
+    const adminStatus=adminMemberIds===null
+      ?"تعذر التحقق من صفة المدير"
+      :isAdmin?"مدير النادي":"ليس مديرًا";
+    const adminAction=adminMemberIds===null
+      ?'<button type="button" class="secondary" disabled>تعذر تحميل المديرين</button>'
+      :isAdmin
+        ?`<button type="button" class="admin-member-revoke" data-admin-member-action="admin-revoke" data-member-id="${esc(member.id)}" ${currentSuperAdmin?"disabled":""}>إلغاء صفة المدير</button>`
+        :`<button type="button" class="secondary" data-admin-member-action="admin-grant" data-member-id="${esc(member.id)}">إضافة كمدير</button>`;
     return `<article class="admin-member-row" data-admin-member-row="${esc(member.id)}">
       <div class="admin-member-heading">
         <div><b>${esc(member.name||"عضو")}</b><div class="meta">${esc(role)}</div></div>
         <span class="points-value">${total} نقطة</span>
+      </div>
+      <div class="admin-member-governance">
+        <div class="admin-member-role">
+          <label>صفة العضو
+            <select data-admin-member-role aria-label="صفة ${esc(member.name||"العضو")}">
+              ${roleOptions.map(option=>`<option value="${esc(option)}" ${option===selectedRole?"selected":""}>${esc(option)}</option>`).join("")}
+            </select>
+          </label>
+          <button type="button" class="secondary" data-admin-member-action="role-save" data-member-id="${esc(member.id)}">حفظ الصفة</button>
+        </div>
+        <div class="admin-member-access">
+          <span class="admin-member-access-indicator">${adminStatus}</span>
+          ${adminAction}
+        </div>
       </div>
       <div class="admin-member-controls">
         <label>عدد النقاط
@@ -4833,6 +4898,12 @@ function getAdminMemberErrorMessage(error){
   const message=error?.message||String(error);
   if(error?.code==="PGRST202"||/admin_(adjust_member_points|delete_club_member).*(not found|schema cache)/i.test(message)){
     return "أدوات إدارة الأعضاء غير مفعّلة في Supabase. طبّق ترحيل 202612060004_admin_member_management.sql ثم أعد المحاولة.";
+  }
+  if(error?.code==="PGRST205"||/club_admins.*(not found|schema cache)/i.test(message)){
+    return "جدول club_admins غير متاح في مخطط Supabase المنشور.";
+  }
+  if(error?.code==="42501"||/row-level security|permission denied/i.test(message)){
+    return "رفضت صلاحيات Supabase العملية. تحقق من صلاحيات الجدول وسياسات RLS للمدير الأساسي.";
   }
   return message;
 }
@@ -4852,10 +4923,10 @@ $("adminMembersList").addEventListener("click",async event=>{
 
   const action=button.dataset.adminMemberAction;
   const memberName=member.name||"عضو";
-  const role=FOUNDING_MEMBER_IDS.has(member.id)?"عضو مؤسس":member.role||"عضو النادي";
+  const role=getMemberDisplayRole(member);
   const row=button.closest("[data-admin-member-row]");
-  const rowButtons=[...row.querySelectorAll("button")];
-  rowButtons.forEach(item=>item.disabled=true);
+  const rowControls=[...row.querySelectorAll("button,select,input")];
+  rowControls.forEach(item=>item.disabled=true);
   try{
     if(action==="delete"){
       const confirmed=window.confirm(
@@ -4897,13 +4968,78 @@ $("adminMembersList").addEventListener("click",async event=>{
       status($("adminMembersStatus"),refreshed
         ?`تم ${action==="add"?"إضافة":"خصم"} ${amount} نقطة ${action==="add"?"لـ":"من"} ${memberName} وتحديث الرصيد.`
         :`تم تعديل النقاط، لكن تعذر تحديث القوائم؛ حدّث الصفحة لإظهار الرصيد الجديد.`,"err");
+    }else if(action==="role-save"){
+      const selectedRole=row.querySelector("[data-admin-member-role]").value;
+      if(selectedRole===member.role){
+        status($("adminMembersStatus"),`صفة ${memberName} لم تتغير.`);
+        return;
+      }
+      if(!CLUB_ROLE_OPTIONS.includes(selectedRole)){
+        throw new Error("اختر صفة صحيحة من القائمة.");
+      }
+      status($("adminMembersStatus"),`جارٍ تحديث صفة ${memberName}…`);
+      const {data,error}=await db.from("members")
+        .update({role:selectedRole})
+        .eq("id",member.id)
+        .select("id,role")
+        .maybeSingle();
+      if(error)throw error;
+      if(!data)throw new Error("لم يُحدّث أي سجل. تحقق من صلاحيات RLS ومن وجود العضو.");
+      member.role=data.role;
+      renderClubData();
+      renderCurrentMemberProfile();
+      status($("adminMembersStatus"),`تم تحديث صفة ${memberName} إلى «${data.role}».`,"ok");
+    }else if(action==="admin-grant"||action==="admin-revoke"){
+      if(adminMemberIds===null){
+        throw new Error("تعذر التحقق من قائمة المديرين؛ أعد تحميل قائمة الأعضاء قبل المحاولة.");
+      }
+      const memberId=String(member.id);
+      const isAdmin=member.user_id===CLUB_ADMIN_ID||adminMemberIds.has(memberId);
+      if(action==="admin-revoke"&&member.user_id===activeUserId){
+        throw new Error("لا يمكن إلغاء صفة المدير عن حسابك الحالي.");
+      }
+      if(action==="admin-grant"&&isAdmin){
+        throw new Error("هذا العضو مدير بالفعل.");
+      }
+      if(action==="admin-revoke"&&!adminMemberIds.has(memberId)){
+        throw new Error("لم يعد هذا العضو موجودًا في قائمة المديرين.");
+      }
+      const confirmed=window.confirm(action==="admin-grant"
+        ?`تأكيد إضافة ${memberName} كمدير للنادي؟ سيتمكن من استخدام أدوات المدير.`
+        :`تأكيد إلغاء صفة المدير عن ${memberName}؟`);
+      if(!confirmed)return;
+      status($("adminMembersStatus"),action==="admin-grant"
+        ?`جارٍ إضافة ${memberName} كمدير…`
+        :`جارٍ إلغاء صفة المدير عن ${memberName}…`);
+      if(action==="admin-grant"){
+        const {data,error}=await db.from("club_admins")
+          .insert({member_id:member.id})
+          .select("member_id")
+          .single();
+        if(error)throw error;
+        if(!data)throw new Error("لم يؤكد Supabase إضافة العضو إلى قائمة المديرين.");
+        adminMemberIds.add(memberId);
+      }else{
+        const {data,error}=await db.from("club_admins")
+          .delete()
+          .eq("member_id",member.id)
+          .select("member_id")
+          .maybeSingle();
+        if(error)throw error;
+        if(!data)throw new Error("لم يُحذف سجل المدير؛ تحقق من صلاحيات RLS.");
+        adminMemberIds.delete(memberId);
+      }
+      renderAdminMembers();
+      status($("adminMembersStatus"),action==="admin-grant"
+        ?`تمت إضافة ${memberName} كمدير للنادي.`
+        :`تم إلغاء صفة المدير عن ${memberName}.`,"ok");
     }
   }catch(error){
     const message=getAdminMemberErrorMessage(error);
     status($("adminMembersStatus"),`تعذر تنفيذ العملية: ${message}`,"err");
     console.error("Admin member management failed:",error);
   }finally{
-    rowButtons.forEach(item=>{if(item.isConnected)item.disabled=false;});
+    rowControls.forEach(item=>{if(item.isConnected)item.disabled=false;});
   }
 });
 

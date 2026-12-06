@@ -538,10 +538,11 @@ button{border-radius:14px}
  *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
 }
 #tab-navbar.nav-shell{
+ position:relative;top:auto;z-index:5;align-self:stretch;
  display:grid;grid-template-columns:minmax(0,1fr);gap:8px;overflow:visible;
- height:auto;border-radius:24px;
+ width:100%;height:auto;min-height:0;border-radius:24px;
 }
-.nav-groups{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px}
+.nav-groups{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px;min-width:0}
 #tab-navbar .nav-group-btn{
  min-width:0;min-height:44px;padding:8px 10px;border:1px solid var(--line);
  border-radius:16px;background:var(--bg-card);color:var(--text-main);
@@ -551,7 +552,7 @@ button{border-radius:14px}
  border-color:var(--accent-color);background:var(--accent-glow);color:var(--gold);
 }
 .nav-pages{
- min-width:0;display:flex;align-items:center;gap:6px;flex-wrap:wrap;
+ position:relative;min-width:0;display:flex;align-items:center;gap:6px;flex-wrap:wrap;
  padding:6px;border-top:1px solid var(--line);
 }
 .nav-pages[hidden]{display:none!important}
@@ -590,6 +591,8 @@ button{border-radius:14px}
 .member-card .member-avatar{width:52px;height:52px}
 @media(max-width:850px){
  .nav-groups{grid-template-columns:repeat(3,minmax(0,1fr))}
+ #tab-navbar .nav-group-btn{white-space:normal;line-height:1.4}
+ .nav-pages{align-items:flex-start}
 }
 @media(max-width:650px){
  #tab-navbar.nav-shell{display:grid;grid-template-columns:minmax(0,1fr);overflow-y:auto}
@@ -4532,6 +4535,7 @@ $("memberProfileDashboardForm").addEventListener("submit",async event=>{
   }
   const button=$("profileSaveButton");
   const avatarInput=$("profileAvatarInput");
+  const hasSelectedImage=Boolean(avatarInput.files?.length);
   const file=avatarInput.files?.[0]||null;
   const bio=$("profileBioInput").value.trim();
   if(bio.length>500){
@@ -4540,64 +4544,73 @@ $("memberProfileDashboardForm").addEventListener("submit",async event=>{
   }
   const existingProfile=getMemberProfile(member);
   const previousAvatarPath=existingProfile.avatar_path||null;
-  let uploadedAvatarPath=null;
   let profileSaved=false;
   button.disabled=true;
   avatarInput.disabled=true;
-  status($("profileStatus"),"جارٍ حفظ الصورة والنبذة بأمان…");
+  status($("profileStatus"),hasSelectedImage?"جارٍ حفظ النبذة وتجهيز الصورة…":"جارٍ حفظ النبذة…");
   try{
-    let avatarPath=previousAvatarPath;
-    if(file){
-      const imageBlob=await normalizeMemberAvatar(file);
-      uploadedAvatarPath=`${member.id}/${crypto.randomUUID()}.webp`;
-      const {error:uploadError}=await db.storage.from(MEMBER_AVATAR_BUCKET)
-        .upload(uploadedAvatarPath,imageBlob,{
-          cacheControl:"3600",
-          contentType:"image/webp",
-          upsert:false
-        });
-      if(uploadError)throw new Error("تعذر رفع الصورة: "+uploadError.message);
-      avatarPath=uploadedAvatarPath;
-    }
     const {error}=await db.from("member_profiles").upsert({
       member_id:member.id,
       bio,
       favorite_genre:existingProfile.favorite_genre||"",
-      avatar_path:avatarPath,
+      avatar_path:previousAvatarPath,
       updated_at:new Date().toISOString()
     },{onConflict:"member_id"});
     if(error)throw error;
     profileSaved=true;
+
+    let avatarStatus="";
+    if(hasSelectedImage&&file){
+      let uploadedAvatarPath=null;
+      try{
+        const imageBlob=await normalizeMemberAvatar(file);
+        uploadedAvatarPath=`${member.id}/${crypto.randomUUID()}.webp`;
+        const {error:uploadError}=await db.storage.from(MEMBER_AVATAR_BUCKET)
+          .upload(uploadedAvatarPath,imageBlob,{
+          cacheControl:"3600",
+          contentType:"image/webp",
+          upsert:false
+        });
+        if(uploadError)throw new Error("تعذر رفع الصورة: "+uploadError.message);
+        const {error:avatarSaveError}=await db.from("member_profiles")
+          .update({avatar_path:uploadedAvatarPath,updated_at:new Date().toISOString()})
+          .eq("member_id",member.id);
+        if(avatarSaveError)throw new Error("تعذر ربط الصورة بالملف: "+avatarSaveError.message);
+      }catch(error){
+        if(uploadedAvatarPath){
+          try{
+            const {error:cleanupError}=await db.storage.from(MEMBER_AVATAR_BUCKET).remove([uploadedAvatarPath]);
+            if(cleanupError)throw cleanupError;
+          }catch(cleanupError){
+            console.error("New member avatar cleanup failed:",cleanupError);
+          }
+        }
+        avatarStatus=` حُفظت النبذة، لكن لم تُحفظ الصورة: ${error.message||error}`;
+        console.error("Member avatar save failed:",error);
+      }
+      if(uploadedAvatarPath&&!avatarStatus&&previousAvatarPath){
+        try{
+          const {error:cleanupError}=await db.storage.from(MEMBER_AVATAR_BUCKET).remove([previousAvatarPath]);
+          if(cleanupError)throw cleanupError;
+        }catch(cleanupError){
+          avatarStatus=" حُفظت النبذة والصورة الجديدة، لكن تعذر حذف الصورة السابقة.";
+          console.error("Previous member avatar cleanup failed:",cleanupError);
+        }
+      }
+    }else if(hasSelectedImage){
+      avatarStatus=" حُفظت النبذة، لكن تعذر قراءة ملف الصورة المحدد.";
+    }
+
     await loadMemberProfiles();
     button.disabled=true;
     avatarInput.disabled=true;
-    let cleanupWarning="";
-    if(uploadedAvatarPath&&previousAvatarPath){
-      try{
-        const {error:cleanupError}=await db.storage.from(MEMBER_AVATAR_BUCKET).remove([previousAvatarPath]);
-        if(cleanupError)throw cleanupError;
-      }catch(cleanupError){
-        cleanupWarning=" حُفظت الصورة الجديدة، لكن تعذر حذف الصورة السابقة.";
-        console.error("Previous member avatar cleanup failed:",cleanupError);
-      }
-    }
-    status(
-      $("profileStatus"),
-      cleanupWarning?"تم حفظ الملف الشخصي."+cleanupWarning:"تم حفظ الصورة والنبذة بنجاح.",
-      cleanupWarning?"err":"ok"
-    );
+    status($("profileStatus"),`تم حفظ النبذة بنجاح.${avatarStatus||(
+      hasSelectedImage?" وتم تحديث الصورة الشخصية.":""
+    )}`,avatarStatus?"err":"ok");
   }catch(error){
-    let message="تعذر حفظ الملف الشخصي: "+error.message;
-    if(uploadedAvatarPath&&!profileSaved){
-      try{
-        const {error:cleanupError}=await db.storage.from(MEMBER_AVATAR_BUCKET).remove([uploadedAvatarPath]);
-        if(cleanupError)throw cleanupError;
-      }catch(cleanupError){
-        console.error("New member avatar cleanup failed:",cleanupError);
-        message+=" تعذر تنظيف ملف الصورة المؤقت.";
-      }
-    }
-    status($("profileStatus"),message,"err");
+    status($("profileStatus"),profileSaved
+      ?"تم حفظ النبذة، لكن تعذر تحديث العرض: "+error.message
+      :"تعذر حفظ النبذة: "+error.message,"err");
     console.error("Member dashboard save failed:",error);
   }finally{
     button.disabled=false;

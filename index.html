@@ -1508,15 +1508,30 @@ document.addEventListener("keydown",event=>{
 });
 mobileTabsMedia.addEventListener("change",()=>setMobileTabsOpen(false));
 setMobileTabsOpen(false);
-function updateTabIndicator(tab=tabNavbar.querySelector(".tab-btn.active")){
-  if(!tab||tabNavbar.classList.contains("hidden"))return;
-  tabIndicator.style.left=`${tab.offsetLeft}px`;
-  tabIndicator.style.top=`${tab.offsetTop}px`;
-  tabIndicator.style.width=`${tab.offsetWidth}px`;
-  tabIndicator.style.height=`${tab.offsetHeight}px`;
+let tabIndicatorGroup=null;
+function updateTabIndicator(tab=tabNavbar.querySelector(".nav-pages:not([hidden]) .tab-btn.active"),snap=false){
+  if(!tab||!tabNavbar.contains(tab)||tab.closest(".nav-pages")?.hidden||tabNavbar.classList.contains("hidden")){
+    tabIndicator.style.visibility="hidden";
+    return;
+  }
+  const group=tab.closest(".nav-pages").dataset.navGroupPanel;
+  const snapIndicator=snap||(tabIndicatorGroup!==null&&tabIndicatorGroup!==group);
+  if(snapIndicator)tabIndicator.style.transition="none";
+  const navbarRect=tabNavbar.getBoundingClientRect();
+  const tabRect=tab.getBoundingClientRect();
+  tabIndicator.style.left=`${tabRect.left-navbarRect.left-tabNavbar.clientLeft+tabNavbar.scrollLeft}px`;
+  tabIndicator.style.top=`${tabRect.top-navbarRect.top-tabNavbar.clientTop+tabNavbar.scrollTop}px`;
+  tabIndicator.style.width=`${tabRect.width}px`;
+  tabIndicator.style.height=`${tabRect.height}px`;
+  tabIndicator.style.visibility="visible";
+  if(snapIndicator){
+    tabIndicator.getBoundingClientRect();
+    tabIndicator.style.removeProperty("transition");
+  }
+  tabIndicatorGroup=group;
 }
-tabNavbar.addEventListener("scroll",()=>updateTabIndicator(),{passive:true});
-window.addEventListener("resize",()=>updateTabIndicator());
+tabNavbar.addEventListener("scroll",()=>updateTabIndicator(undefined,true),{passive:true});
+window.addEventListener("resize",()=>updateTabIndicator(undefined,true));
 tabNavbar.addEventListener("keydown",event=>{
   const activePanel=tabNavbar.querySelector(".nav-pages:not([hidden])");
   const tabs=[...activePanel?.querySelectorAll(".tab-btn")||[]];
@@ -4526,6 +4541,22 @@ async function normalizeMemberAvatar(file){
   }
 }
 
+function describeMemberAvatarUploadError(error){
+  const message=error?.message||String(error);
+  const statusCode=String(error?.statusCode||"");
+  const migration="طبّق ترحيل 202612060002_member_profile_avatars.sql عبر `supabase db push` أو نفّذ ملف الترحيل كاملًا في Supabase SQL Editor.";
+  if(statusCode==="404"||/bucket.{0,30}(not found|does not exist)/i.test(message)){
+    return `${message}. باكيت التخزين الخاص member-avatars غير موجود؛ ${migration}`;
+  }
+  if(statusCode==="403"||/row-level security|violates.*policy|permission denied/i.test(message)){
+    return `${message}. رفضت سياسات Storage رفع الصورة؛ تحقق من سياسات العضو والرفع والحذف في الترحيل، ومن أن جلسة الدخول مرتبطة بعضوية النادي. ${migration}`;
+  }
+  if(statusCode==="413"||/mime|content.?type|file.?size|too large|exceed/i.test(message)){
+    return `${message}. يجب أن يسمح الباكيت بصور image/webp حتى 2 ميجابايت؛ ${migration}`;
+  }
+  return `${message}. إذا كان إعداد Storage غير مكتمل، فتحقق من تطبيق ترحيل 202612060002_member_profile_avatars.sql.`;
+}
+
 $("memberProfileDashboardForm").addEventListener("submit",async event=>{
   event.preventDefault();
   const member=getCurrentMember();
@@ -4571,7 +4602,7 @@ $("memberProfileDashboardForm").addEventListener("submit",async event=>{
           contentType:"image/webp",
           upsert:false
         });
-        if(uploadError)throw new Error("تعذر رفع الصورة: "+uploadError.message);
+        if(uploadError)throw new Error(describeMemberAvatarUploadError(uploadError));
         const {error:avatarSaveError}=await db.from("member_profiles")
           .update({avatar_path:uploadedAvatarPath,updated_at:new Date().toISOString()})
           .eq("member_id",member.id);

@@ -537,12 +537,81 @@ button{border-radius:14px}
 @media(prefers-reduced-motion:reduce){
  *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
 }
+#tab-navbar.nav-shell{
+ display:grid;grid-template-columns:minmax(0,1fr);gap:8px;overflow:visible;
+ height:auto;border-radius:24px;
+}
+.nav-groups{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px}
+#tab-navbar .nav-group-btn{
+ min-width:0;min-height:44px;padding:8px 10px;border:1px solid var(--line);
+ border-radius:16px;background:var(--bg-card);color:var(--text-main);
+ font-size:clamp(12px,1.3vw,14px);white-space:nowrap;
+}
+#tab-navbar .nav-group-btn.active{
+ border-color:var(--accent-color);background:var(--accent-glow);color:var(--gold);
+}
+.nav-pages{
+ min-width:0;display:flex;align-items:center;gap:6px;flex-wrap:wrap;
+ padding:6px;border-top:1px solid var(--line);
+}
+.nav-pages[hidden]{display:none!important}
+.nav-pages .tab-group-label{align-self:center;min-height:40px}
+#tab-navbar .tab-btn{min-height:42px;padding:8px 12px;font-size:13px}
+.settings-theme-toggle{position:static}
+.settings-grid,.profile-dashboard{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.settings-card,.profile-edit-form{display:grid;align-content:start;gap:12px}
+.settings-card h3,.profile-edit-form h3{margin:0;color:var(--gold)}
+.settings-card .status,.profile-edit-form .status{min-height:24px;margin:0}
+.profile-overview{display:grid;align-content:start;gap:16px}
+.profile-identity{display:flex;align-items:center;gap:15px}
+.profile-identity h3{margin:0 0 3px;color:var(--gold)}
+.profile-avatar{width:88px;height:88px;font-size:23px}
+.member-avatar{position:relative;overflow:hidden}
+.member-avatar-initial{position:relative;z-index:0}
+.member-avatar-image{position:absolute;inset:0;width:100%;height:100%;border-radius:inherit;object-fit:cover}
+.member-card[role="button"]{cursor:pointer}
+.member-card[role="button"]:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+.member-details-dialog{
+ width:min(760px,94vw);max-width:none;max-height:min(90dvh,900px);margin:auto;padding:0;
+ overflow:auto;border:1px solid var(--line);border-radius:28px;
+ background:var(--bg-primary);color:var(--text-main);box-shadow:0 24px 80px #0005;
+ overscroll-behavior:contain;
+}
+.member-details-dialog[open]{animation:member-details-enter .25s ease both}
+.member-details-dialog::backdrop{background:#050a14b8;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+@keyframes member-details-enter{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+.member-details-shell{display:grid;gap:16px;padding:clamp(18px,4vw,30px)}
+.member-details-header{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.member-details-header h2{margin:0;color:var(--gold)}
+#memberDetailsClose{width:44px;height:44px;flex:0 0 auto;padding:0;font-size:22px}
+.member-details-identity{display:flex;align-items:center;gap:14px}
+.member-details-identity .profile-avatar{width:76px;height:76px}
+.member-details-bio{white-space:pre-wrap;overflow-wrap:anywhere}
+.member-card .member-avatar{width:52px;height:52px}
+@media(max-width:850px){
+ .nav-groups{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media(max-width:650px){
+ #tab-navbar.nav-shell{display:grid;grid-template-columns:minmax(0,1fr);overflow-y:auto}
+ .nav-groups{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #tab-navbar .nav-group-btn{min-height:48px;white-space:normal}
+ .nav-pages{display:flex;align-items:stretch;flex-direction:column;gap:4px;padding:8px 0 0}
+ .nav-pages .tab-group-label{min-height:30px}
+ #tab-navbar .tab-btn{text-align:start}
+ .profile-dashboard,.settings-grid{grid-template-columns:minmax(0,1fr)}
+ .member-details-dialog{width:min(100%,600px);max-height:92dvh;border-radius:24px}
+ .member-details-shell{padding:18px 16px calc(22px + env(safe-area-inset-bottom))}
+}
+@media(prefers-reduced-motion:reduce){
+ .member-details-dialog[open]{animation:none}
+ .member-details-dialog,.member-details-dialog::backdrop{transition:none}
+}
 </style>
 </head>
 <body>
 
 <header>
-<button id="theme-toggle" class="theme-toggle" type="button" aria-label="تفعيل الوضع النهاري" aria-pressed="true">☀️ الوضع النهاري</button>
+<button id="theme-quick-toggle" class="theme-toggle theme-quick-toggle" type="button" aria-label="تفعيل الوضع النهاري" aria-pressed="true">☀️ الوضع النهاري</button>
 <div class="container">
 <div class="logo">3/4</div>
 <h1>ثلاثة أرباع مثقف</h1>
@@ -554,8 +623,16 @@ button{border-radius:14px}
 <span aria-hidden="true">☰</span><span>الأقسام</span>
 </button>
 <button id="tab-menu-backdrop" class="tab-menu-backdrop" type="button" aria-label="إغلاق قائمة الأقسام" aria-hidden="true" tabindex="-1"></button>
-<nav id="tab-navbar" class="hidden" role="tablist" aria-label="أقسام النادي" aria-hidden="true">
+<nav id="tab-navbar" class="hidden nav-shell" aria-label="أقسام النادي" aria-hidden="true">
 <span id="tab-indicator" aria-hidden="true"></span>
+<div class="nav-groups" role="group" aria-label="الأقسام الرئيسية">
+<button type="button" class="nav-group-btn active" data-nav-group="reading" aria-controls="nav-pages-reading" aria-expanded="true" aria-pressed="true">📚 المكتبة والنقاط</button>
+<button type="button" class="nav-group-btn" data-nav-group="system" aria-controls="nav-pages-system" aria-expanded="false" aria-pressed="false">🏛️ نظام النادي</button>
+<button type="button" class="nav-group-btn" data-nav-group="members" aria-controls="nav-pages-members" aria-expanded="false" aria-pressed="false">👥 الأعضاء</button>
+<button type="button" class="nav-group-btn" data-nav-group="profile" aria-controls="nav-pages-profile" aria-expanded="false" aria-pressed="false">🪪 الملف الشخصي</button>
+<button type="button" class="nav-group-btn" data-nav-group="settings" aria-controls="nav-pages-settings" aria-expanded="false" aria-pressed="false">⚙️ الإعدادات</button>
+</div>
+<div id="nav-pages-reading" class="nav-pages" data-nav-group-panel="reading" role="tablist" aria-label="المكتبة والنقاط" aria-hidden="false">
 <span class="tab-group-label" aria-hidden="true">النادي والكتب</span>
 <button class="tab-btn active" type="button" role="tab" id="tab-about" aria-controls="about" aria-selected="true" data-target="about">🏠 عن النادي</button>
 <button class="tab-btn" type="button" role="tab" id="tab-books" aria-controls="books" aria-selected="false" data-target="books">📚 المكتبة</button>
@@ -563,17 +640,28 @@ button{border-radius:14px}
 <button class="tab-btn" type="button" role="tab" id="tab-book-roulette" aria-controls="book-roulette" aria-selected="false" data-target="book-roulette">🎲 روليت الكتاب</button>
 <button class="tab-btn" type="button" role="tab" id="tab-journey" aria-controls="journey" aria-selected="false" data-target="journey">🚶 رحلة القراءة</button>
 <button class="tab-btn" type="button" role="tab" id="tab-add" aria-controls="add" aria-selected="false" data-target="add">➕ أضف كتاب</button>
-<button class="tab-btn" type="button" role="tab" id="tab-rules" aria-controls="rules" aria-selected="false" data-target="rules">📜 النظام</button>
-<span class="tab-group-label" aria-hidden="true">الأعضاء والهويات</span>
-<button class="tab-btn" type="button" role="tab" id="tab-members" aria-controls="members" aria-selected="false" data-target="members">👥 الأعضاء</button>
-<button class="tab-btn" type="button" role="tab" id="tab-member-profiles" aria-controls="member-profiles" aria-selected="false" data-target="member-profiles">🪪 هويات الأعضاء</button>
 <button class="tab-btn" type="button" role="tab" id="tab-points" aria-controls="points" aria-selected="false" data-target="points">🏆 النقاط</button>
+</div>
+<div id="nav-pages-system" class="nav-pages" data-nav-group-panel="system" role="tablist" aria-label="نظام النادي" aria-hidden="true" hidden>
 <span class="tab-group-label" aria-hidden="true">النقاش والهوامش</span>
+<button class="tab-btn" type="button" role="tab" id="tab-rules" aria-controls="rules" aria-selected="false" data-target="rules">📜 النظام</button>
 <button class="tab-btn" type="button" role="tab" id="tab-margin-notes" aria-controls="margin-notes" aria-selected="false" data-target="margin-notes">📝 حائط الهوامش</button>
 <button class="tab-btn" type="button" role="tab" id="tab-roles" aria-controls="roles" aria-selected="false" data-target="roles">🎭 أدوار النادي</button>
 <button class="tab-btn" type="button" role="tab" id="tab-court" aria-controls="court" aria-selected="false" data-target="court">⚖️ محكمة الكتب</button>
 <span class="tab-group-label" aria-hidden="true">مساعد النادي</span>
 <button class="tab-btn" type="button" role="tab" id="tab-ai-agent" aria-controls="ai-agent" aria-selected="false" data-target="ai-agent">🤖 المساعد الذكي</button>
+</div>
+<div id="nav-pages-members" class="nav-pages" data-nav-group-panel="members" role="tablist" aria-label="الأعضاء" aria-hidden="true" hidden>
+<span class="tab-group-label" aria-hidden="true">الأعضاء والهويات</span>
+<button class="tab-btn" type="button" role="tab" id="tab-members" aria-controls="members" aria-selected="false" data-target="members">👥 الأعضاء</button>
+<button class="tab-btn" type="button" role="tab" id="tab-member-profiles" aria-controls="member-profiles" aria-selected="false" data-target="member-profiles">🪪 هويات الأعضاء</button>
+</div>
+<div id="nav-pages-profile" class="nav-pages" data-nav-group-panel="profile" role="tablist" aria-label="الملف الشخصي" aria-hidden="true" hidden>
+<button class="tab-btn" type="button" role="tab" id="tab-profile" aria-controls="profile" aria-selected="false" data-target="profile">🪪 لوحة ملفي الشخصي</button>
+</div>
+<div id="nav-pages-settings" class="nav-pages" data-nav-group-panel="settings" role="tablist" aria-label="الإعدادات" aria-hidden="true" hidden>
+<button class="tab-btn" type="button" role="tab" id="tab-settings" aria-controls="settings" aria-selected="false" data-target="settings">⚙️ إعدادات النادي</button>
+</div>
 </nav>
 
 <main class="container">
@@ -1197,6 +1285,57 @@ function renderCourt(){
 </div>
 </section>
 
+<section id="profile" class="club-section" role="tabpanel" aria-labelledby="tab-profile" tabindex="0">
+<div class="head"><h2>🪪 ملفي الشخصي</h2></div>
+<div class="profile-dashboard">
+  <div class="panel profile-overview">
+    <div class="profile-identity">
+      <span class="avatar member-avatar profile-avatar">
+        <span id="profileAvatarInitial" class="member-avatar-initial">3/4</span>
+        <img id="profileAvatarImage" class="member-avatar-image" alt="" hidden>
+      </span>
+      <div>
+        <h3 id="profileMemberName">عضو النادي</h3>
+        <div id="profileMemberRole" class="meta">ملفك الثقافي في النادي</div>
+      </div>
+    </div>
+    <div id="profileAchievements" class="profile-badges"></div>
+    <div id="profileStats" class="profile-stats"></div>
+    <div id="profileBookGroups"></div>
+  </div>
+  <form id="memberProfileDashboardForm" class="panel profile-edit-form">
+    <h3>تحديث الصورة والنبذة</h3>
+    <label class="meta">الصورة الشخصية
+      <input id="profileAvatarInput" name="avatar" type="file" accept="image/jpeg,image/png,image/webp">
+    </label>
+    <label class="meta">نبذة عنك
+      <textarea id="profileBioInput" name="bio" maxlength="500" placeholder="اكتب نبذة ثقافية قصيرة (حتى 500 حرف)"></textarea>
+    </label>
+    <div id="profileStatus" class="status" role="status" aria-live="polite"></div>
+    <button id="profileSaveButton" type="submit">💾 حفظ الملف الشخصي</button>
+  </form>
+</div>
+</section>
+
+<section id="settings" class="club-section" role="tabpanel" aria-labelledby="tab-settings" tabindex="0">
+<div class="head"><h2>⚙️ الإعدادات</h2></div>
+<div class="settings-grid">
+  <div class="panel settings-card">
+    <h3>المظهر</h3>
+    <p class="meta">اختر الوضع النهاري أو الليلي؛ يُحفظ اختيارك على هذا الجهاز.</p>
+    <button id="theme-toggle" class="theme-toggle settings-theme-toggle" type="button" aria-label="تفعيل الوضع النهاري" aria-pressed="true">☀️ الوضع النهاري</button>
+  </div>
+  <form id="memberPreferencesForm" class="panel settings-card">
+    <h3>التفضيلات القرائية</h3>
+    <label class="meta">النوع أو الموضوع المفضل
+      <input id="settingsFavoriteGenre" name="favorite_genre" maxlength="100" placeholder="مثال: روايات تاريخية، فلسفة، خيال علمي">
+    </label>
+    <div id="settingsStatus" class="status" role="status" aria-live="polite"></div>
+    <button id="settingsSaveButton" type="submit">💾 حفظ التفضيلات</button>
+  </form>
+</div>
+</section>
+
 <section id="rules" class="club-section" role="tabpanel" aria-labelledby="tab-rules" tabindex="0">
 <div class="head"><h2>📜 نظام النادي</h2></div>
 <div class="panel rules">
@@ -1265,6 +1404,16 @@ function renderCourt(){
   </div>
 </dialog>
 
+<dialog id="member-details-dialog" class="member-details-dialog" aria-labelledby="memberDetailsTitle" aria-modal="true">
+  <div class="member-details-shell">
+    <div class="member-details-header">
+      <h2 id="memberDetailsTitle">تفاصيل العضو</h2>
+      <button id="memberDetailsClose" class="secondary" type="button" aria-label="إغلاق تفاصيل العضو">×</button>
+    </div>
+    <div id="memberDetailsBody"></div>
+  </div>
+</dialog>
+
 <footer class="footer">3/4 — كل واحد فينا ربع مثقف © 2026</footer>
 
 <script>
@@ -1288,6 +1437,8 @@ let marginNotesLoadId = 0;
 let marginNotesBookId = null;
 let memberProfileRows = [];
 let memberProfileStats = new Map();
+let memberAvatarUrls = new Map();
+let profileAvatarPreviewUrl = null;
 let bookProgressById = new Map();
 let bookPagesReadByCurrentMember = new Map();
 const booksWithProgressSaving = new Set();
@@ -1303,15 +1454,37 @@ let courtReloadTimer = null;
 let courtConnected = false;
 
 const CLUB_ADMIN_ID = "6d11154d-af6b-4872-9252-df019a0226f8";
+const MEMBER_AVATAR_BUCKET = "member-avatars";
 const $ = id => document.getElementById(id);
 
 const tabNavbar=$("tab-navbar");
 const tabIndicator=$("tab-indicator");
 const tabMenuToggle=$("tab-menu-toggle");
 const tabMenuBackdrop=$("tab-menu-backdrop");
+const navGroupButtons=[...tabNavbar.querySelectorAll(".nav-group-btn")];
+const navGroupPanels=[...tabNavbar.querySelectorAll(".nav-pages")];
 const mobileTabsMedia=window.matchMedia("(max-width: 650px)");
 let tabsAvailable=false;
 let mobileTabsOpen=false;
+function setActiveNavGroup(group,selectDefaultTab=false){
+  navGroupButtons.forEach(button=>{
+    const active=button.dataset.navGroup===group;
+    button.classList.toggle("active",active);
+    button.setAttribute("aria-expanded",String(active));
+    button.setAttribute("aria-pressed",String(active));
+  });
+  navGroupPanels.forEach(panel=>{
+    const active=panel.dataset.navGroupPanel===group;
+    panel.hidden=!active;
+    panel.setAttribute("aria-hidden",String(!active));
+  });
+  if(selectDefaultTab){
+    navGroupPanels.find(panel=>panel.dataset.navGroupPanel===group)
+      ?.querySelector(".tab-btn")?.click();
+  }else{
+    updateTabIndicator();
+  }
+}
 function setMobileTabsOpen(open){
   mobileTabsOpen=mobileTabsMedia.matches&&tabsAvailable&&open;
   tabNavbar.classList.toggle("mobile-closed",mobileTabsMedia.matches&&!mobileTabsOpen);
@@ -1342,7 +1515,8 @@ function updateTabIndicator(tab=tabNavbar.querySelector(".tab-btn.active")){
 tabNavbar.addEventListener("scroll",()=>updateTabIndicator(),{passive:true});
 window.addEventListener("resize",()=>updateTabIndicator());
 tabNavbar.addEventListener("keydown",event=>{
-  const tabs=[...tabNavbar.querySelectorAll(".tab-btn")];
+  const activePanel=tabNavbar.querySelector(".nav-pages:not([hidden])");
+  const tabs=[...activePanel?.querySelectorAll(".tab-btn")||[]];
   const current=tabs.indexOf(document.activeElement);
   if(current<0)return;
   const rtl=getComputedStyle(tabNavbar).direction==="rtl";
@@ -1358,12 +1532,18 @@ tabNavbar.addEventListener("keydown",event=>{
   tabs[next].click();
 });
 tabNavbar.addEventListener("click",event=>{
+  const groupButton=event.target.closest(".nav-group-btn");
+  if(groupButton&&tabNavbar.contains(groupButton)){
+    setActiveNavGroup(groupButton.dataset.navGroup,true);
+    return;
+  }
   const tab=event.target.closest(".tab-btn");
   if(!tab||!tabNavbar.contains(tab))return;
 
   const selectedSection=$(tab.dataset.target);
   if(!selectedSection?.classList.contains("club-section"))return;
 
+  setActiveNavGroup(tab.closest(".nav-pages").dataset.navGroupPanel);
   tabNavbar.querySelectorAll(".tab-btn").forEach(button=>{
     const isActive=button===tab;
     button.classList.toggle("active",isActive);
@@ -1402,38 +1582,40 @@ document.addEventListener("click",event=>{
 
 const THEME_STORAGE_KEY = "theme";
 const themeToggle = $("theme-toggle");
+const themeQuickToggle=$("theme-quick-toggle");
+function updateThemeControls(isDark){
+  const text=isDark?"☀️ الوضع النهاري":"🌙 الوضع الليلي";
+  const label=isDark?"تفعيل الوضع النهاري":"تفعيل الوضع الليلي";
+  [themeToggle,themeQuickToggle].forEach(button=>{
+    button.textContent=text;
+    button.setAttribute("aria-label",label);
+    button.setAttribute("aria-pressed",String(isDark));
+  });
+}
+function setTheme(isDark,persist=false){
+  document.documentElement.dataset.theme=isDark?"dark":"light";
+  $("theme-color").content=isDark?"#171a17":"#f5f0e5";
+  updateThemeControls(isDark);
+  if(persist){
+    try{
+      localStorage.setItem(THEME_STORAGE_KEY,isDark?"dark":"light");
+    }catch(error){
+      console.warn("Theme preference could not be saved:",error);
+    }
+  }
+}
 let savedTheme=null;
 try{
   savedTheme=localStorage.getItem(THEME_STORAGE_KEY)||localStorage.getItem("threeQuartersTheme");
 }catch(error){
   console.warn("Theme preference could not be read:",error);
 }
-if(savedTheme==="light"){
-  document.documentElement.dataset.theme="light";
-  $("theme-color").content="#f5f0e5";
-  themeToggle.textContent="🌙 الوضع الليلي";
-  themeToggle.setAttribute("aria-label","تفعيل الوضع الليلي");
-  themeToggle.setAttribute("aria-pressed","false");
-}else{
-  document.documentElement.dataset.theme="dark";
-  $("theme-color").content="#171a17";
-  themeToggle.textContent="☀️ الوضع النهاري";
-  themeToggle.setAttribute("aria-label","تفعيل الوضع النهاري");
-  themeToggle.setAttribute("aria-pressed","true");
+setTheme(savedTheme!=="light");
+function toggleTheme(){
+  setTheme(document.documentElement.dataset.theme!=="dark",true);
 }
-themeToggle.addEventListener("click",()=>{
-  const isDark=document.documentElement.dataset.theme!=="dark";
-  document.documentElement.dataset.theme=isDark?"dark":"light";
-  $("theme-color").content=isDark?"#171a17":"#f5f0e5";
-  themeToggle.textContent=isDark?"☀️ الوضع النهاري":"🌙 الوضع الليلي";
-  themeToggle.setAttribute("aria-label",isDark?"تفعيل الوضع النهاري":"تفعيل الوضع الليلي");
-  themeToggle.setAttribute("aria-pressed",String(isDark));
-  try{
-    localStorage.setItem(THEME_STORAGE_KEY,isDark?"dark":"light");
-  }catch(error){
-    console.warn("Theme preference could not be saved:",error);
-  }
-});
+themeToggle.addEventListener("click",toggleTheme);
+themeQuickToggle.addEventListener("click",toggleTheme);
 
 function status(el,msg,type=""){
   el.textContent=msg;
@@ -1510,6 +1692,10 @@ async function showApp(session){
   if(!session){
     stopCourtRealtime();
     activeUserId=null;
+    memberCardReturnFocus=null;
+    const memberDetailsDialog=$("member-details-dialog");
+    if(memberDetailsDialog.open)memberDetailsDialog.close();
+    $("memberDetailsBody").innerHTML="";
     allBooks=[];
     allMembers=[];
     allPoints=[];
@@ -1517,6 +1703,8 @@ async function showApp(session){
     marginNotesBookId=null;
     memberProfileRows=[];
     memberProfileStats=new Map();
+    memberAvatarUrls=new Map();
+    releaseProfileAvatarPreview();
     bookProgressById=new Map();
     bookPagesReadByCurrentMember=new Map();
     booksWithProgressSaving.clear();
@@ -1527,6 +1715,9 @@ async function showApp(session){
     $("rouletteHistory").innerHTML="";
     $("rouletteVetoStatuses").innerHTML="";
     $("memberProfilesGrid").innerHTML="";
+    $("memberProfileDashboardForm").reset();
+    $("memberPreferencesForm").reset();
+    renderCurrentMemberProfile();
     status($("memberProfilesStatus"),"سجّل الدخول لعرض هويات الأعضاء.");
     courtData={activeSessionId:null,sessions:[]};
     $("booksGrid").innerHTML="";
@@ -3715,13 +3906,7 @@ $("marginNotesGrid").addEventListener("click",toggleMarginNoteLike);
 $("summarizeNotesBtn").addEventListener("click",summarizeMarginNotes);
 
 function getVisibleClubMembers(){
-  const hiddenMemberIds=new Set([
-    "b0ee9a1c-578c-459e-8739-cb13082256d0",
-    "ef25ea78-8c3d-476c-9cc8-937487520241"
-  ]);
-  return allMembers.filter(member=>
-    FOUNDING_MEMBER_IDS.has(member.id)||!hiddenMemberIds.has(member.id)
-  );
+  return allMembers;
 }
 
 async function fetchAllMemberStatRows(table,columns,memberIds){
@@ -3737,17 +3922,41 @@ async function fetchAllMemberStatRows(table,columns,memberIds){
   }
 }
 
+async function createMemberAvatarUrl(path){
+  const {data,error}=await db.storage.from(MEMBER_AVATAR_BUCKET).createSignedUrl(path,3600);
+  if(error)throw error;
+  if(!data?.signedUrl)throw new Error("تعذر إنشاء رابط آمن للصورة.");
+  return data.signedUrl;
+}
+
+async function loadMemberAvatarUrls(profiles){
+  const signedEntries=await Promise.all(profiles
+    .filter(profile=>profile.avatar_path)
+    .map(async profile=>{
+      try{
+        return [String(profile.member_id),await createMemberAvatarUrl(profile.avatar_path)];
+      }catch(error){
+        console.error("Member avatar load failed:",profile.member_id,error);
+        return [String(profile.member_id),null];
+      }
+    }));
+  memberAvatarUrls=new Map(signedEntries.filter(([,url])=>url));
+  return signedEntries.filter(([,url])=>!url).length;
+}
+
 async function loadMemberProfiles(){
   const members=getVisibleClubMembers();
   const memberIds=members.map(member=>member.id);
   if(!memberIds.length){
     memberProfileRows=[];
     memberProfileStats=new Map();
+    memberAvatarUrls=new Map();
     bookProgressById=new Map();
     bookPagesReadByCurrentMember=new Map();
     filterBooks();
     renderMemberCards();
     renderMemberProfiles();
+    renderCurrentMemberProfile();
     status($("memberProfilesStatus"),"لا توجد عضويات أساسية لعرضها.");
     return;
   }
@@ -3763,18 +3972,21 @@ async function loadMemberProfiles(){
     ]);
 
     const profilesResult=await db.from("member_profiles")
-      .select("member_id,bio,favorite_genre")
+      .select("member_id,bio,favorite_genre,avatar_path")
       .in("member_id",memberIds);
+    let avatarLoadFailures=0;
     if(profilesResult.error){
       memberProfileRows=[];
+      memberAvatarUrls=new Map();
       status(
         $("memberProfilesStatus"),
-        "الإحصائيات جاهزة، لكن تعذر تحميل النبذات والتفضيلات. تأكد من تطبيق 202611130004_member_profiles.sql.",
+        `الإحصائيات جاهزة، لكن تعذر تحميل الهويات والصور: ${profilesResult.error.message}. تأكد من تطبيق ترحيل 202612060002_member_profile_avatars.sql.`,
         "err"
       );
       console.error("Member profiles load failed:",profilesResult.error);
     }else{
       memberProfileRows=profilesResult.data||[];
+      avatarLoadFailures=await loadMemberAvatarUrls(memberProfileRows);
     }
 
     const stats=new Map(memberIds.map(id=>[String(id),{
@@ -3830,14 +4042,14 @@ async function loadMemberProfiles(){
     filterBooks();
     renderMemberCards();
     renderMemberProfiles();
+    renderCurrentMemberProfile();
     if(!profilesResult.error){
-      status(
-        $("memberProfilesStatus"),
-        allBooks.some(book=>book.status==="قيد القراءة")
+      status($("memberProfilesStatus"),avatarLoadFailures
+        ?`اكتملت الإحصائيات، لكن تعذر تحميل ${avatarLoadFailures} صورة.`
+        :allBooks.some(book=>book.status==="قيد القراءة")
           ?"اكتملت البطاقات؛ تقدم القراءة محسوب على الكتب الجارية."
           :"اكتملت البطاقات؛ لقب السلحفاة يظهر عند وجود كتاب قيد القراءة.",
-        "ok"
-      );
+        avatarLoadFailures?"err":"ok");
     }
   }catch(error){
     bookProgressById=new Map();
@@ -3845,6 +4057,7 @@ async function loadMemberProfiles(){
     filterBooks();
     renderMemberCards();
     renderMemberProfiles();
+    renderCurrentMemberProfile();
     status($("memberProfilesStatus"),"تعذر تحميل إحصائيات الهويات: "+error.message,"err");
     console.error("Member profile statistics load failed:",error);
   }
@@ -3859,6 +4072,103 @@ function getMemberBookCollections(member){
     .filter(Boolean);
   return {shelf,recommendations:[...new Map(recommendations.map(book=>[String(book.id),book])).values()]};
 }
+
+function getMemberProfile(member){
+  return memberProfileRows.find(profile=>String(profile.member_id)===String(member.id))||{};
+}
+
+function getMemberStats(member){
+  return memberProfileStats.get(String(member.id))||{
+    points:0,notes:0,quotes:0,verified:0,contributions:0,votes:0,progressRatio:0
+  };
+}
+
+function renderMemberAvatar(member,className="",avatarUrl=memberAvatarUrls.get(String(member.id))||""){
+  return `<span class="avatar member-avatar ${className}" aria-hidden="true">
+    <span class="member-avatar-initial">${esc((member.name||"؟").charAt(0))}</span>
+    ${avatarUrl?`<img class="member-avatar-image" data-member-avatar alt="" src="${esc(avatarUrl)}">`:""}
+  </span>`;
+}
+
+function getMemberAchievementLabels(member,stats){
+  const achievements=[];
+  if(stats.points>0)achievements.push("🏆 رصيد نقاط");
+  if(stats.notes>0)achievements.push("📝 مساهم في الهوامش");
+  if(stats.quotes>0)achievements.push("💬 أضاف اقتباسات");
+  if(stats.verified>0)achievements.push("🎯 توثيق موثّق");
+  if(stats.contributions+stats.votes>0)achievements.push("⚖️ شارك في المحكمة");
+  if(stats.progressRatio>0)achievements.push("📖 يتابع القراءة");
+  const {shelf}=getMemberBookCollections(member);
+  if(shelf.length)achievements.push("📚 أضاف كتبًا للمكتبة");
+  return achievements.length?achievements:["🌱 بداية رحلة النادي"];
+}
+
+function renderCurrentMemberAvatar(member=getCurrentMember()){
+  const image=$("profileAvatarImage");
+  const initial=$("profileAvatarInitial");
+  const avatarUrl=member?memberAvatarUrls.get(String(member.id)):"";
+  initial.textContent=member?(member.name||"؟").charAt(0):"3/4";
+  initial.hidden=!!avatarUrl;
+  image.hidden=!avatarUrl;
+  if(avatarUrl)image.src=avatarUrl;
+  else image.removeAttribute("src");
+}
+
+function renderCurrentMemberProfile(){
+  const member=getCurrentMember();
+  const form=$("memberProfileDashboardForm");
+  const settingsForm=$("memberPreferencesForm");
+  if(!member){
+    $("profileMemberName").textContent="لا توجد عضوية مرتبطة";
+    $("profileMemberRole").textContent="اربط حسابك بعضوية النادي لعرض لوحة الملف الشخصي.";
+    renderCurrentMemberAvatar(null);
+    $("profileAchievements").innerHTML="";
+    $("profileStats").innerHTML="";
+    $("profileBookGroups").innerHTML="";
+    $("profileBioInput").value="";
+    $("settingsFavoriteGenre").value="";
+    form.querySelectorAll("input,textarea,button").forEach(control=>control.disabled=true);
+    settingsForm.querySelectorAll("input,button").forEach(control=>control.disabled=true);
+    status($("profileStatus"),"لا توجد عضوية مرتبطة بحساب الدخول الحالي.","err");
+    status($("settingsStatus"),"الإعدادات القرائية متاحة لأعضاء النادي المرتبطين بحساباتهم.","err");
+    return;
+  }
+
+  const profile=getMemberProfile(member);
+  const stats=getMemberStats(member);
+  const activeBooks=allBooks.filter(book=>book.status==="قيد القراءة"&&Number(book.pages)>0);
+  const progress=activeBooks.length
+    ?Math.round((stats.progressRatio/activeBooks.length)*100)
+    :null;
+  const {shelf}=getMemberBookCollections(member);
+  $("profileMemberName").textContent=member.name||"عضو النادي";
+  $("profileMemberRole").textContent=FOUNDING_MEMBER_IDS.has(member.id)?"عضو مؤسس":member.role||"عضو النادي";
+  renderCurrentMemberAvatar(member);
+  $("profileAchievements").innerHTML=getMemberAchievementLabels(member,stats)
+    .map(achievement=>`<span class="profile-badge">${esc(achievement)}</span>`).join("");
+  $("profileStats").innerHTML=`
+    <div class="profile-stat"><span class="meta">النقاط</span><b>${stats.points}</b></div>
+    <div class="profile-stat"><span class="meta">الهوامش / الاقتباسات</span><b>${stats.notes} / ${stats.quotes}</b></div>
+    <div class="profile-stat"><span class="meta">كتب على الرف</span><b>${shelf.length}</b></div>
+    <div class="profile-stat"><span class="meta">تقدم الكتب الجارية</span><b>${progress===null?"—":`${progress}%`}</b></div>
+    <div class="profile-stat"><span class="meta">المحكمة</span><b>${stats.contributions} مرافعة · ${stats.votes} تصويت</b></div>
+  `;
+  $("profileBookGroups").innerHTML=renderMemberBookGroups(member);
+  $("profileBioInput").value=profile.bio||"";
+  $("settingsFavoriteGenre").value=profile.favorite_genre||"";
+  form.querySelectorAll("input,textarea,button").forEach(control=>control.disabled=false);
+  settingsForm.querySelectorAll("input,button").forEach(control=>control.disabled=false);
+}
+
+document.addEventListener("error",event=>{
+  const image=event.target;
+  if(image instanceof HTMLImageElement&&image.hasAttribute("data-member-avatar")){
+    image.remove();
+  }else if(image instanceof HTMLImageElement&&image.id==="profileAvatarImage"){
+    image.hidden=true;
+    $("profileAvatarInitial").hidden=false;
+  }
+},true);
 
 function renderMemberBookGroups(member){
   const {shelf,recommendations}=getMemberBookCollections(member);
@@ -3892,20 +4202,18 @@ function renderMemberCards(){
   const activeBooks=allBooks.filter(book=>book.status==="قيد القراءة"&&Number(book.pages)>0);
   grid.innerHTML=members.map(member=>{
     const memberId=String(member.id);
-    const points=allPoints.filter(point=>String(point.member_id)===memberId);
-    const totalPoints=points.reduce((sum,point)=>sum+(Number(point.points)||0),0);
-    const stats=memberProfileStats.get(memberId)||{
-      notes:0,verified:0,contributions:0,votes:0,progressRatio:0
-    };
+    const stats=getMemberStats(member);
+    const totalPoints=stats.points;
     const activity=stats.notes+stats.verified+stats.contributions+stats.votes;
     const progress=activeBooks.length
       ?Math.round((stats.progressRatio/activeBooks.length)*100)
       :null;
     const isFounder=FOUNDING_MEMBER_IDS.has(member.id);
     return `
-      <article class="card member-card${isFounder?" is-founder":""}">
+      <article class="card member-card${isFounder?" is-founder":""}" role="button" tabindex="0"
+        data-member-id="${esc(member.id)}" aria-haspopup="dialog" aria-label="عرض تفاصيل ${esc(member.name||"العضو")}">
         <div class="member-card-header">
-          <div class="avatar" aria-hidden="true">${esc((member.name||"؟").charAt(0))}</div>
+          ${renderMemberAvatar(member)}
           <div class="member-card-identity">
             <h3>${esc(member.name||"عضو")}</h3>
             <span class="member-card-role">${esc(FOUNDING_MEMBER_IDS.has(member.id)?"عضو مؤسس":member.role||"عضو النادي")}</span>
@@ -3922,6 +4230,88 @@ function renderMemberCards(){
     `;
   }).join("");
 }
+
+let memberCardReturnFocus=null;
+let memberDialogOpenPending=false;
+async function openMemberDetails(memberId,trigger){
+  const dialog=$("member-details-dialog");
+  const requestUserId=activeUserId;
+  if(!requestUserId||dialog.open||memberDialogOpenPending)return;
+  memberDialogOpenPending=true;
+  try{
+    const member=allMembers.find(item=>String(item.id)===String(memberId));
+    if(!member)return;
+    const profile=getMemberProfile(member);
+    let avatarUrl=memberAvatarUrls.get(String(member.id))||"";
+    let avatarError="";
+    if(profile.avatar_path){
+      try{
+        avatarUrl=await createMemberAvatarUrl(profile.avatar_path);
+        memberAvatarUrls.set(String(member.id),avatarUrl);
+      }catch(error){
+        avatarError=error.message||"تعذر إنشاء رابط آمن للصورة.";
+        console.error("Member avatar refresh failed:",error);
+      }
+    }
+    if(activeUserId!==requestUserId||!allMembers.some(item=>String(item.id)===String(memberId)))return;
+    const stats=getMemberStats(member);
+    const activeBooks=allBooks.filter(book=>book.status==="قيد القراءة"&&Number(book.pages)>0);
+    const progress=activeBooks.length
+      ?Math.round((stats.progressRatio/activeBooks.length)*100)
+      :null;
+    $("memberDetailsBody").innerHTML=`
+      <div class="member-details-identity">
+        ${renderMemberAvatar(member,"profile-avatar",avatarUrl)}
+        <div>
+          <h3>${esc(member.name||"عضو النادي")}</h3>
+          <div class="meta">${esc(FOUNDING_MEMBER_IDS.has(member.id)?"عضو مؤسس":member.role||"عضو النادي")}</div>
+        </div>
+      </div>
+      <p class="member-details-bio">${esc(profile.bio||"لم يضف هذا العضو نبذة شخصية بعد.")}</p>
+      ${avatarError?`<p class="status err" role="status">تعذر تحميل الصورة: ${esc(avatarError)}</p>`:""}
+      <div class="profile-badges">${getMemberAchievementLabels(member,stats)
+        .map(achievement=>`<span class="profile-badge">${esc(achievement)}</span>`).join("")}</div>
+      <div class="profile-stats">
+        <div class="profile-stat"><span class="meta">النقاط</span><b>${stats.points}</b></div>
+        <div class="profile-stat"><span class="meta">الهوامش / الاقتباسات</span><b>${stats.notes} / ${stats.quotes}</b></div>
+        <div class="profile-stat"><span class="meta">استجوابات موثقة</span><b>${stats.verified}</b></div>
+        <div class="profile-stat"><span class="meta">تقدم الكتب الجارية</span><b>${progress===null?"—":`${progress}%`}</b></div>
+        <div class="profile-stat"><span class="meta">المحكمة</span><b>${stats.contributions} مرافعة · ${stats.votes} تصويت</b></div>
+      </div>
+      ${renderMemberBookGroups(member)}
+    `;
+    memberCardReturnFocus=trigger;
+    dialog.showModal();
+    $("memberDetailsClose").focus();
+  }finally{
+    memberDialogOpenPending=false;
+  }
+}
+
+$("membersGrid").addEventListener("click",event=>{
+  const card=event.target.closest(".member-card[role='button']");
+  if(card)openMemberDetails(card.dataset.memberId,card).catch(error=>{
+    $("memberDetailsBody").textContent="تعذر عرض تفاصيل العضو: "+error.message;
+    console.error("Member details dialog failed:",error);
+  });
+});
+$("membersGrid").addEventListener("keydown",event=>{
+  const card=event.target.closest(".member-card[role='button']");
+  if(!card||!["Enter"," "].includes(event.key))return;
+  event.preventDefault();
+  openMemberDetails(card.dataset.memberId,card).catch(error=>{
+    $("memberDetailsBody").textContent="تعذر عرض تفاصيل العضو: "+error.message;
+    console.error("Member details dialog failed:",error);
+  });
+});
+$("memberDetailsClose").addEventListener("click",()=>$("member-details-dialog").close());
+$("member-details-dialog").addEventListener("click",event=>{
+  if(event.target===event.currentTarget)event.currentTarget.close();
+});
+$("member-details-dialog").addEventListener("close",()=>{
+  if(memberCardReturnFocus?.isConnected)memberCardReturnFocus.focus();
+  memberCardReturnFocus=null;
+});
 
 function renderMemberProfiles(){
   const grid=$("memberProfilesGrid");
@@ -3991,7 +4381,7 @@ function renderMemberProfiles(){
     return `
       <article class="card profile-card">
         <div class="member">
-          <div class="avatar">${esc((member.name||"؟").charAt(0))}</div>
+          ${renderMemberAvatar(member)}
           <div>
             <h3>${esc(member.name||"عضو")}</h3>
             <div class="meta">${esc(member.role||"عضو النادي")}</div>
@@ -4060,6 +4450,194 @@ $("memberProfilesGrid").addEventListener("submit",async event=>{
     status($("memberProfilesStatus"),"تعذر حفظ الهوية: "+error.message,"err");
     console.error("Member profile save failed:",error);
     if(button.isConnected)button.disabled=false;
+  }
+});
+
+function releaseProfileAvatarPreview(){
+  if(profileAvatarPreviewUrl){
+    URL.revokeObjectURL(profileAvatarPreviewUrl);
+    profileAvatarPreviewUrl=null;
+  }
+}
+
+$("profileAvatarInput").addEventListener("change",()=>{
+  const file=$("profileAvatarInput").files?.[0];
+  const image=$("profileAvatarImage");
+  if(!file){
+    releaseProfileAvatarPreview();
+    renderCurrentMemberAvatar();
+    return;
+  }
+  if(!["image/jpeg","image/png","image/webp"].includes(file.type)){
+    $("profileAvatarInput").value="";
+    releaseProfileAvatarPreview();
+    renderCurrentMemberAvatar();
+    status($("profileStatus"),"اختر صورة بصيغة JPEG أو PNG أو WebP.","err");
+    return;
+  }
+  if(file.size>5*1024*1024){
+    $("profileAvatarInput").value="";
+    releaseProfileAvatarPreview();
+    renderCurrentMemberAvatar();
+    status($("profileStatus"),"حجم الصورة يتجاوز 5 ميجابايت.","err");
+    return;
+  }
+  releaseProfileAvatarPreview();
+  profileAvatarPreviewUrl=URL.createObjectURL(file);
+  image.src=profileAvatarPreviewUrl;
+  image.hidden=false;
+  $("profileAvatarInitial").hidden=true;
+  status($("profileStatus"),"معاينة الصورة جاهزة؛ احفظ الملف لتثبيتها بأمان.");
+});
+
+async function normalizeMemberAvatar(file){
+  if(!["image/jpeg","image/png","image/webp"].includes(file.type)){
+    throw new Error("اختر صورة بصيغة JPEG أو PNG أو WebP.");
+  }
+  if(file.size>5*1024*1024)throw new Error("حجم الصورة يتجاوز 5 ميجابايت.");
+  const sourceUrl=URL.createObjectURL(file);
+  try{
+    const image=new Image();
+    await new Promise((resolve,reject)=>{
+      image.onload=resolve;
+      image.onerror=()=>reject(new Error("تعذر قراءة الصورة المحددة."));
+      image.src=sourceUrl;
+    });
+    if(!image.naturalWidth||!image.naturalHeight||image.naturalWidth>10000||image.naturalHeight>10000){
+      throw new Error("أبعاد الصورة غير صالحة أو أكبر من الحد المسموح.");
+    }
+    const scale=Math.min(1,512/Math.max(image.naturalWidth,image.naturalHeight));
+    const canvas=document.createElement("canvas");
+    canvas.width=Math.max(1,Math.round(image.naturalWidth*scale));
+    canvas.height=Math.max(1,Math.round(image.naturalHeight*scale));
+    const context=canvas.getContext("2d");
+    if(!context)throw new Error("تعذر تجهيز الصورة في هذا المتصفح.");
+    context.drawImage(image,0,0,canvas.width,canvas.height);
+    const blob=await new Promise(resolve=>canvas.toBlob(resolve,"image/webp",0.86));
+    if(!blob)throw new Error("تعذر تحويل الصورة إلى صيغة آمنة.");
+    if(blob.type!=="image/webp")throw new Error("هذا المتصفح لا يدعم تجهيز الصور بصيغة WebP المطلوبة.");
+    if(blob.size>2*1024*1024)throw new Error("حجم الصورة بعد تجهيزها يتجاوز 2 ميجابايت.");
+    return blob;
+  }finally{
+    URL.revokeObjectURL(sourceUrl);
+  }
+}
+
+$("memberProfileDashboardForm").addEventListener("submit",async event=>{
+  event.preventDefault();
+  const member=getCurrentMember();
+  if(!member){
+    status($("profileStatus"),"لا توجد عضوية مرتبطة بحساب الدخول الحالي.","err");
+    return;
+  }
+  const button=$("profileSaveButton");
+  const avatarInput=$("profileAvatarInput");
+  const file=avatarInput.files?.[0]||null;
+  const bio=$("profileBioInput").value.trim();
+  if(bio.length>500){
+    status($("profileStatus"),"يجب ألا تتجاوز النبذة 500 حرف.","err");
+    return;
+  }
+  const existingProfile=getMemberProfile(member);
+  const previousAvatarPath=existingProfile.avatar_path||null;
+  let uploadedAvatarPath=null;
+  let profileSaved=false;
+  button.disabled=true;
+  avatarInput.disabled=true;
+  status($("profileStatus"),"جارٍ حفظ الصورة والنبذة بأمان…");
+  try{
+    let avatarPath=previousAvatarPath;
+    if(file){
+      const imageBlob=await normalizeMemberAvatar(file);
+      uploadedAvatarPath=`${member.id}/${crypto.randomUUID()}.webp`;
+      const {error:uploadError}=await db.storage.from(MEMBER_AVATAR_BUCKET)
+        .upload(uploadedAvatarPath,imageBlob,{
+          cacheControl:"3600",
+          contentType:"image/webp",
+          upsert:false
+        });
+      if(uploadError)throw new Error("تعذر رفع الصورة: "+uploadError.message);
+      avatarPath=uploadedAvatarPath;
+    }
+    const {error}=await db.from("member_profiles").upsert({
+      member_id:member.id,
+      bio,
+      favorite_genre:existingProfile.favorite_genre||"",
+      avatar_path:avatarPath,
+      updated_at:new Date().toISOString()
+    },{onConflict:"member_id"});
+    if(error)throw error;
+    profileSaved=true;
+    await loadMemberProfiles();
+    button.disabled=true;
+    avatarInput.disabled=true;
+    let cleanupWarning="";
+    if(uploadedAvatarPath&&previousAvatarPath){
+      try{
+        const {error:cleanupError}=await db.storage.from(MEMBER_AVATAR_BUCKET).remove([previousAvatarPath]);
+        if(cleanupError)throw cleanupError;
+      }catch(cleanupError){
+        cleanupWarning=" حُفظت الصورة الجديدة، لكن تعذر حذف الصورة السابقة.";
+        console.error("Previous member avatar cleanup failed:",cleanupError);
+      }
+    }
+    status(
+      $("profileStatus"),
+      cleanupWarning?"تم حفظ الملف الشخصي."+cleanupWarning:"تم حفظ الصورة والنبذة بنجاح.",
+      cleanupWarning?"err":"ok"
+    );
+  }catch(error){
+    let message="تعذر حفظ الملف الشخصي: "+error.message;
+    if(uploadedAvatarPath&&!profileSaved){
+      try{
+        const {error:cleanupError}=await db.storage.from(MEMBER_AVATAR_BUCKET).remove([uploadedAvatarPath]);
+        if(cleanupError)throw cleanupError;
+      }catch(cleanupError){
+        console.error("New member avatar cleanup failed:",cleanupError);
+        message+=" تعذر تنظيف ملف الصورة المؤقت.";
+      }
+    }
+    status($("profileStatus"),message,"err");
+    console.error("Member dashboard save failed:",error);
+  }finally{
+    button.disabled=false;
+    avatarInput.disabled=false;
+    avatarInput.value="";
+    releaseProfileAvatarPreview();
+    if(!profileSaved)renderCurrentMemberAvatar(member);
+  }
+});
+
+$("memberPreferencesForm").addEventListener("submit",async event=>{
+  event.preventDefault();
+  const member=getCurrentMember();
+  if(!member){
+    status($("settingsStatus"),"لا توجد عضوية مرتبطة بحساب الدخول الحالي.","err");
+    return;
+  }
+  const button=$("settingsSaveButton");
+  const favoriteGenre=$("settingsFavoriteGenre").value.trim();
+  if(favoriteGenre.length>100){
+    status($("settingsStatus"),"يجب ألا يتجاوز التفضيل القرائي 100 حرف.","err");
+    return;
+  }
+  button.disabled=true;
+  status($("settingsStatus"),"جارٍ حفظ التفضيل القرائي…");
+  try{
+    const {error}=await db.from("member_profiles").upsert({
+      member_id:member.id,
+      favorite_genre:favoriteGenre,
+      updated_at:new Date().toISOString()
+    },{onConflict:"member_id"});
+    if(error)throw error;
+    await loadMemberProfiles();
+    button.disabled=true;
+    status($("settingsStatus"),"تم حفظ التفضيل القرائي بنجاح.","ok");
+  }catch(error){
+    status($("settingsStatus"),"تعذر حفظ التفضيل: "+error.message,"err");
+    console.error("Member preference save failed:",error);
+  }finally{
+    button.disabled=false;
   }
 });
 

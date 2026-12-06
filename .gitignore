@@ -1,1 +1,18 @@
 supabase/.temp/
+
+# Local environment files; keep checked-in templates visible
+.env
+.env.*
+!.env.example
+!.env.*.example
+!.env.sample
+!.env.*.sample
+!.env.template
+!.env.*.template
+
+# Local OS and editor files
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+*~

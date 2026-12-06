@@ -391,13 +391,53 @@ main.container{padding-top:1rem}
 .book-detail-meta{min-width:0;padding:15px;border:1px solid var(--line);border-radius:18px;background:var(--bg-card);box-shadow:0 5px 16px #0000000c}
 .book-detail-meta span{display:block;color:var(--text-muted);font-size:12px}
 .book-detail-meta b{display:block;margin-top:3px;overflow-wrap:anywhere}
+.book-detail-reading-status{display:grid;gap:14px}
+.book-detail-reading-session{margin:0;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:var(--bg-primary);color:var(--text-muted)}
+.book-detail-reading-members{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:10px}
+.book-detail-reader{min-width:0;padding:13px;border:1px solid var(--line);border-radius:15px;background:var(--bg-primary)}
+.book-detail-reader-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.book-detail-reader-heading b{overflow-wrap:anywhere}
+.book-detail-reader .pill{margin:0}
+.book-detail-reader-progress{margin:7px 0 0;color:var(--text-muted);font-size:13px}
+.book-detail-reader-progress progress{display:block;width:100%;height:8px;margin-top:8px;accent-color:var(--accent-color)}
+.book-review-content{display:grid;gap:14px}
+.book-review-book-summary,.book-review-prompts,.book-review-highlights{min-width:0;padding:16px;border:1px solid var(--line);border-radius:18px;background:var(--bg-card)}
+.book-review-content h4{margin:0 0 10px;color:var(--gold);font-size:17px}
+.book-review-book-meta{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,145px),1fr));gap:9px;margin:0}
+.book-review-book-meta div{min-width:0;padding:10px;border:1px solid var(--line);border-radius:13px;background:var(--bg-primary)}
+.book-review-book-meta dt{color:var(--text-muted);font-size:12px}
+.book-review-book-meta dd{margin:2px 0 0;overflow-wrap:anywhere;font-weight:700}
+.book-review-description{margin:12px 0 0;color:var(--text-muted);white-space:pre-wrap;overflow-wrap:anywhere}
+.book-review-prompt-groups{display:grid;gap:12px}
+.book-review-prompt-group h5{margin:0 0 7px;color:var(--text-muted);font-size:13px}
+.book-review-prompt-list{display:grid;gap:7px;margin:0;padding-inline-start:25px}
+.book-review-prompt-list li{padding:9px 11px;border:1px solid var(--line);border-radius:12px;background:var(--bg-primary);overflow-wrap:anywhere}
+.book-review-empty{margin:0;color:var(--text-muted);font-size:13px}
+.book-review-question-form{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:10px;margin-top:14px}
+.book-review-question-form label{display:grid;gap:5px;min-width:0;color:var(--text-muted);font-size:13px}
+.book-review-question-form button{min-height:46px}
+.book-review-question-status{grid-column:1/-1;margin:0}
+.book-review-highlight-list{display:grid;gap:9px}
+.book-review-highlight{min-width:0;margin:0;padding:12px;border-inline-start:3px solid var(--accent-color);border-radius:0 13px 13px 0;background:var(--bg-primary)}
+.book-review-highlight-meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.book-review-highlight blockquote{margin:8px 0 0;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.9}
+.book-detail-note-pages{display:grid;gap:16px;min-width:0;margin-top:14px}
+.book-detail-note-page{min-width:0;padding:14px;border:1px solid var(--line);border-radius:20px;background:var(--bg-card)}
+.book-detail-note-page-heading{margin:0 0 10px;color:var(--gold);font-size:16px}
 .book-detail-notes{display:grid;gap:12px;min-width:0;margin-top:14px}
 .book-detail-note{min-width:0;margin:0;padding:16px;border-inline-start:3px solid var(--accent-color);border-radius:0 18px 18px 0}
 .book-detail-note blockquote{margin:10px 0 0;white-space:pre-wrap;overflow-wrap:anywhere;line-height:2;font-size:15px}
 .book-detail-note-meta{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.book-detail-quote-form{display:grid;grid-template-columns:minmax(0,1fr) minmax(110px,.35fr) auto;align-items:end;gap:10px;margin-top:14px;padding:14px;border:1px solid var(--line);border-radius:18px;background:var(--bg-card)}
+.book-detail-quote-form label{display:grid;align-content:start;gap:5px;min-width:0;color:var(--text-muted);font-size:13px}
+.book-detail-quote-form textarea{grid-column:auto;min-height:84px;resize:vertical}
+.book-detail-quote-form button{min-height:46px}
+.book-detail-quote-status{grid-column:1/-1;margin:0}
 .book-detail-empty{display:flex;align-items:center;justify-content:center;gap:10px;min-height:100px;padding:20px;border:1px dashed var(--line);border-radius:18px;color:var(--text-muted);text-align:center}
 .book-detail-spinner{width:20px;height:20px;flex:0 0 auto;border:2px solid color-mix(in srgb,var(--accent-color) 22%,transparent);border-top-color:var(--accent-color);border-radius:50%;animation:detail-spin .8s linear infinite}
 @keyframes detail-spin{to{transform:rotate(360deg)}}
+@media(max-width:520px){.book-detail-quote-form{grid-template-columns:1fr}.book-detail-quote-form button,.book-detail-quote-status{grid-column:1}}
+@media(max-width:520px){.book-review-question-form{grid-template-columns:1fr}.book-review-question-status{grid-column:1}}
 .book-card-footer-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .book-focus-start{min-height:44px;padding:8px 13px;border-radius:999px;font-size:13px}
 .reading-focus-dialog{
@@ -835,6 +875,9 @@ async function loadSharedCourt(){
     courtConnected=true;
     status($("courtConnectionStatus"),"متصل ببيانات محكمة النادي المشتركة.","ok");
     renderCourt();
+    const detailDialog=$("book-details");
+    const detailBook=allBooks.find(book=>String(book.id)===detailDialog.dataset.bookId);
+    if(detailDialog.open&&detailBook)void loadBookDetailReadingStatus(detailBook,detailDialog);
     renderLegacyImportBox();
     return true;
   }catch(error){
@@ -1232,6 +1275,7 @@ const SUPABASE_KEY = "sb_publishable_kcluJqcu5I-5vnVrpoFqGg_2xWokB1O";
 const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 const COURT_STORAGE_KEY = "threeQuartersCourt.v1";
+const BOOK_REVIEW_QUESTIONS_STORAGE_KEY = "threeQuartersBookReviewQuestions.v1";
 const FOUNDING_MEMBER_IDS = new Set([
   "e0f5d259-2252-4703-b8bd-2e87ebff2422",
   "8fd0afe9-c99b-4d57-8c0d-d91690e14e9b"
@@ -1400,6 +1444,49 @@ function esc(v){
   return String(v??"").replace(/[&<>"']/g,c=>({
     "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
   }[c]));
+}
+
+function getBookReviewQuestionStore(){
+  let serialized;
+  try{
+    serialized=localStorage.getItem(BOOK_REVIEW_QUESTIONS_STORAGE_KEY);
+  }catch(error){
+    throw new Error("تعذر الوصول إلى أسئلة المراجعة المحفوظة: "+error.message);
+  }
+  if(!serialized)return {};
+
+  let store;
+  try{
+    store=JSON.parse(serialized);
+  }catch(error){
+    throw new Error("تعذر قراءة أسئلة المراجعة المحفوظة: "+error.message);
+  }
+  if(!store||typeof store!=="object"||Array.isArray(store)){
+    throw new Error("بيانات أسئلة المراجعة المحفوظة غير صالحة.");
+  }
+  for(const questions of Object.values(store)){
+    if(!Array.isArray(questions)||questions.some(question=>typeof question!=="string")){
+      throw new Error("بيانات أسئلة المراجعة المحفوظة غير صالحة.");
+    }
+  }
+  return store;
+}
+
+function loadBookReviewQuestions(bookId){
+  const store=getBookReviewQuestionStore();
+  return store[String(bookId)]||[];
+}
+
+function saveBookReviewQuestion(bookId,question){
+  const store=getBookReviewQuestionStore();
+  const key=String(bookId);
+  store[key]=[...(store[key]||[]),question];
+  try{
+    localStorage.setItem(BOOK_REVIEW_QUESTIONS_STORAGE_KEY,JSON.stringify(store));
+  }catch(error){
+    throw new Error("تعذر حفظ سؤال المراجعة: "+error.message);
+  }
+  return store[key];
 }
 
 function loadLegacyCourtData(){
@@ -2072,9 +2159,86 @@ $("booksGrid").addEventListener("error",event=>{
   if(image)showBookCoverFallback(image.closest(".book-cover"),image.closest(".book-cover").dataset.bookTitle);
 },true);
 
+function renderBookReviewQuestions(book,savedQuestions){
+  const holder=$("bookDetailsContent").querySelector(".book-review-prompt-groups");
+  const formStatus=$("bookDetailsContent").querySelector(".book-review-question-status");
+  if(!holder)return;
+
+  let questions=savedQuestions;
+  let loadError=null;
+  if(questions===undefined){
+    try{
+      questions=loadBookReviewQuestions(book.id);
+    }catch(error){
+      loadError=error;
+      questions=[];
+    }
+  }
+
+  const suggestedQuestions=[
+    "ما الفكرة أو المشهد الذي بقي معك بعد الانتهاء من القراءة؟",
+    "ما رأيك في قرارات الشخصيات أو حجج الكاتب؟ وما الذي يدعم رأيك؟",
+    "هل غيّر الكتاب نظرتك إلى موضوع ما؟ وكيف؟",
+    "ما السؤال الذي تود أن تطرحه على بقية أعضاء النادي عن الكتاب؟"
+  ];
+  holder.innerHTML=`
+    <div class="book-review-prompt-group">
+      <h5>أسئلة مقترحة</h5>
+      <ol class="book-review-prompt-list">${suggestedQuestions.map(question=>`<li>${esc(question)}</li>`).join("")}</ol>
+    </div>
+    <div class="book-review-prompt-group">
+      <h5>أسئلة أُضيفت على هذا المتصفح</h5>
+      ${questions.length
+        ?`<ol class="book-review-prompt-list">${questions.map(question=>`<li>${esc(question)}</li>`).join("")}</ol>`
+        :`<p class="book-review-empty">${loadError?"تعذر عرض الأسئلة المحفوظة.":"لم تُضف أسئلة لهذا الكتاب بعد."}</p>`}
+    </div>
+  `;
+  if(formStatus){
+    status(
+      formStatus,
+      loadError
+        ?`تعذر تحميل الأسئلة المحفوظة: ${loadError.message}`
+        :getCurrentMember()
+        ?"تُحفظ الأسئلة المضافة لهذا الكتاب على هذا المتصفح ولا تتم مزامنتها بين الأجهزة."
+        :"اربط حسابك بعضوية النادي لإضافة سؤال؛ الأسئلة المحفوظة لهذا الكتاب على هذا المتصفح.",
+      loadError?"err":""
+    );
+  }
+}
+
+function renderBookReviewHighlights(notes,error){
+  const holder=$("bookDetailsContent").querySelector(".book-review-highlight-list");
+  if(!holder)return;
+  holder.setAttribute("aria-busy","false");
+  if(error){
+    holder.innerHTML=`<p class="status err" role="alert">تعذر تحميل الهوامش للمراجعة: ${esc(error.message||error)}</p>`;
+    return;
+  }
+  if(!notes.length){
+    holder.innerHTML='<p class="book-review-empty">لا توجد هوامش أو اقتباسات مسجلة لهذا الكتاب بعد.</p>';
+    return;
+  }
+
+  const membersById=new Map(allMembers.map(member=>[String(member.id),member]));
+  const noteLabels={quote:"اقتباس",thought:"خاطرة",critique:"نقد"};
+  holder.innerHTML=notes.slice(0,3).map(note=>{
+    const member=membersById.get(String(note.member_id));
+    const details=[
+      noteLabels[note.note_type]||"هامش",
+      member?.name||"عضو النادي",
+      note.page_number?`ص ${note.page_number}`:"دون رقم صفحة"
+    ].map(esc).join(" · ");
+    return `<article class="book-review-highlight">
+      <div class="book-review-highlight-meta"><span class="meta">${details}</span></div>
+      <blockquote>${esc(note.content)}</blockquote>
+    </article>`;
+  }).join("");
+}
+
 function renderBookDetailNotes(notes,error){
   const holder=$("bookDetailsContent").querySelector(".book-detail-notes");
   const count=$("bookDetailNoteCount");
+  renderBookReviewHighlights(notes,error);
   holder.setAttribute("aria-busy","false");
   if(error){
     count.textContent="تعذر التحميل";
@@ -2084,17 +2248,129 @@ function renderBookDetailNotes(notes,error){
   const membersById=new Map(allMembers.map(member=>[String(member.id),member]));
   const noteLabels={quote:"اقتباس",thought:"خاطرة",critique:"نقد"};
   count.textContent=`${notes.length} ${notes.length===1?"هامش":"هوامش"}`;
-  holder.innerHTML=notes.length?notes.map(note=>{
-    const member=membersById.get(String(note.member_id));
-    return `<article class="panel book-detail-note">
-      <div class="book-detail-note-meta">
-        <span class="pill">${esc(noteLabels[note.note_type]||"هامش")}</span>
-        <span class="meta">${esc(member?.name||"عضو النادي")}${note.page_number?` · ص ${esc(note.page_number)}`:""}</span>
-        <span class="meta">${note.created_at?new Date(note.created_at).toLocaleDateString("ar-EG"):""}</span>
+  if(!notes.length){
+    holder.innerHTML='<p class="book-detail-empty">لا توجد اقتباسات أو هوامش لهذا الكتاب بعد.</p>';
+    return;
+  }
+  const notesByPage=new Map();
+  notes.forEach(note=>{
+    const pageNumber=Number.isInteger(Number(note.page_number))&&Number(note.page_number)>0
+      ?Number(note.page_number)
+      :null;
+    const key=pageNumber===null?"unpaged":String(pageNumber);
+    if(!notesByPage.has(key))notesByPage.set(key,{pageNumber,notes:[]});
+    notesByPage.get(key).notes.push(note);
+  });
+  const pages=[...notesByPage.values()].sort((first,second)=>
+    first.pageNumber===null?1:second.pageNumber===null?-1:first.pageNumber-second.pageNumber
+  );
+  holder.innerHTML=pages.map(page=>`
+    <section class="book-detail-note-page" aria-label="${page.pageNumber===null?"اقتباسات دون تحديد صفحة":`اقتباسات الصفحة ${page.pageNumber}`}">
+      <h4 class="book-detail-note-page-heading">${page.pageNumber===null?"دون تحديد صفحة":`الصفحة ${page.pageNumber}`}</h4>
+      <div class="book-detail-notes">${page.notes.map(note=>{
+        const member=membersById.get(String(note.member_id));
+        return `<article class="panel book-detail-note">
+          <div class="book-detail-note-meta">
+            <span class="pill">${esc(noteLabels[note.note_type]||"هامش")}</span>
+            <span class="meta">${esc(member?.name||"عضو النادي")}</span>
+            <span class="meta">${note.created_at?new Date(note.created_at).toLocaleDateString("ar-EG"):""}</span>
+          </div>
+          <blockquote>${esc(note.content)}</blockquote>
+        </article>`;
+      }).join("")}</div>
+    </section>
+  `).join("");
+}
+
+function renderBookDetailReadingStatus(book,progressRows,error){
+  const holder=$("bookDetailsContent").querySelector(".book-detail-reading-status");
+  if(!holder)return;
+  holder.setAttribute("aria-busy","false");
+  if(error){
+    holder.innerHTML=`<p class="status err" role="alert">تعذر تحميل حالة القراءة: ${esc(error.message||error)}</p>`;
+    return;
+  }
+  const totalPages=Number(book.pages);
+  const hasTotalPages=Number.isInteger(totalPages)&&totalPages>0;
+  const progressByMember=new Map((progressRows||[]).map(row=>[
+    String(row.member_id),
+    Math.max(0,Number(row.pages_read)||0)
+  ]));
+  const members=getVisibleClubMembers();
+  const currentSession=courtConnected
+    ?courtData.sessions.find(session=>session.status==="open")||null
+    :null;
+  const isCurrentSessionBook=currentSession&&String(currentSession.book_id)===String(book.id);
+  const sessionSummary=!courtConnected
+    ?"تعذر التحقق من بيانات الجلسة الحالية."
+    :currentSession
+    ?`كتاب الجلسة الحالية: <b>${esc(currentSession.book_title||allBooks.find(item=>String(item.id)===String(currentSession.book_id))?.title||"كتاب غير محدد")}</b>${isCurrentSessionBook?' <span class="pill">هذا الكتاب هو كتاب الجلسة الحالية</span>':""}`
+    :"لا توجد جلسة مفتوحة حاليًا.";
+  const readers=members.map(member=>{
+    const pagesRead=progressByMember.get(String(member.id))||0;
+    const completed=hasTotalPages&&pagesRead>=totalPages;
+    const inProgress=pagesRead>0&&!completed;
+    const percent=hasTotalPages?Math.round(Math.min(pagesRead/totalPages,1)*100):null;
+    const label=completed?"أتم القراءة":inProgress?"قيد القراءة":"لم يبدأ بعد";
+    const progressText=hasTotalPages
+      ?`${Math.min(pagesRead,totalPages)} / ${totalPages} صفحة · ${percent}%`
+      :pagesRead?`وصل إلى الصفحة ${pagesRead} · عدد الصفحات الكلي غير محدد`:"لم يُسجّل تقدم بعد";
+    return `<article class="book-detail-reader">
+      <div class="book-detail-reader-heading">
+        <b>${esc(member.name||"عضو النادي")}</b>
+        <span class="pill">${label}</span>
       </div>
-      <blockquote>${esc(note.content)}</blockquote>
+      <p class="book-detail-reader-progress">${progressText}</p>
+      ${hasTotalPages?`<progress value="${Math.min(pagesRead,totalPages)}" max="${totalPages}" aria-label="تقدم ${esc(member.name||"عضو النادي")}: ${percent}%"></progress>`:""}
     </article>`;
-  }).join(""):'<p class="book-detail-empty">لا توجد هوامش أو اقتباسات لهذا الكتاب بعد.</p>';
+  }).join("");
+  holder.innerHTML=`
+    <p class="book-detail-reading-session">${sessionSummary}</p>
+    ${members.length
+      ?`<div class="book-detail-reading-members">${readers}</div>`
+      :'<p class="book-detail-empty">لا توجد عضويات متاحة لعرض تقدم القراءة.</p>'}
+  `;
+}
+
+async function loadBookDetailReadingStatus(book,dialog){
+  try{
+    const {data,error}=await db.from("book_reading_progress")
+      .select("member_id,pages_read")
+      .eq("book_id",book.id);
+    if(error)throw error;
+    if(dialog.open&&dialog.dataset.bookId===String(book.id)){
+      renderBookDetailReadingStatus(book,data||[]);
+    }
+  }catch(error){
+    console.error("Book detail reading status load failed:",error);
+    if(dialog.open&&dialog.dataset.bookId===String(book.id)){
+      renderBookDetailReadingStatus(book,[],error);
+    }
+  }
+}
+
+async function loadBookDetailNotes(book,dialog){
+  try{
+    const notes=[];
+    for(let offset=0;;offset+=500){
+      const {data,error}=await db.from("book_margin_notes")
+        .select("id,book_id,member_id,note_type,page_number,content,created_at")
+        .eq("book_id",book.id)
+        .order("created_at",{ascending:false})
+        .range(offset,offset+499);
+      if(error)throw error;
+      notes.push(...(data||[]));
+      if(!data||data.length<500)break;
+    }
+    if(dialog.open&&dialog.dataset.bookId===String(book.id)){
+      renderBookDetailNotes(notes);
+    }
+  }catch(error){
+    console.error("Book detail notes load failed:",error);
+    if(dialog.open&&dialog.dataset.bookId===String(book.id)){
+      renderBookDetailNotes([],error);
+    }
+  }
 }
 
 async function showBookDetails(event){
@@ -2117,6 +2393,47 @@ async function openBookDetails(book){
       <div class="book-detail-meta"><span>التصنيف</span><b>${esc(book.category||"أخرى")}</b></div>
       <div class="book-detail-meta"><span>عدد الصفحات</span><b>${book.pages?`${esc(book.pages)} صفحة`:"غير محدد"}</b></div>
     </div>
+    <section aria-labelledby="bookReadingStatusHeading">
+      <div class="head"><h3 id="bookReadingStatusHeading">حالة الكتاب في النادي</h3></div>
+      <div class="panel book-detail-reading-status" aria-live="polite" aria-busy="true">
+        <p class="book-detail-empty" role="status"><span class="book-detail-spinner" aria-hidden="true"></span><span>جارٍ تحميل تقدم الأعضاء…</span></p>
+      </div>
+    </section>
+    <section class="book-review-section" aria-label="المراجعة قبل الجلسة">
+      <div class="head"><h3>المراجعة قبل الجلسة</h3></div>
+      <div class="book-review-content">
+        <article class="book-review-book-summary">
+          <h4>ملخص سريع للكتاب</h4>
+          <dl class="book-review-book-meta">
+            <div><dt>العنوان</dt><dd>${esc(book.title||"كتاب")}</dd></div>
+            <div><dt>المؤلف</dt><dd>${esc(book.author||"غير محدد")}</dd></div>
+            <div><dt>التصنيف</dt><dd>${esc(book.category||"أخرى")}</dd></div>
+            <div><dt>الحالة</dt><dd>${esc(book.status||"على قائمة القراءة")}</dd></div>
+          </dl>
+          <p class="book-review-description">${book.notes?esc(book.notes):"لا يتوفر وصف لهذا الكتاب بعد؛ يمكن بدء المراجعة بتدوين الفكرة الأبرز أو السؤال الذي أثارته القراءة."}</p>
+        </article>
+        <div class="book-review-prompts">
+          <h4>أسئلة ونقاط للنقاش</h4>
+          <div class="book-review-prompt-groups" aria-live="polite"></div>
+          ${getCurrentMember()?`
+            <form class="book-review-question-form">
+              <label>أضف سؤالًا أو نقطة نقاش
+                <input name="question" maxlength="500" placeholder="ما الفكرة التي تود مناقشتها؟" required>
+              </label>
+              <button type="submit">حفظ السؤال</button>
+            </form>
+            <p class="status book-review-question-status" role="status"></p>
+          `:'<p class="status book-review-question-status" role="status">اربط حسابك بعضوية النادي لإضافة سؤال. تُحفظ الأسئلة المضافة على هذا المتصفح.</p>'}
+        </div>
+        <div class="book-review-highlights">
+          <h4>أبرز الهوامش والاقتباسات</h4>
+          <p class="meta">أحدث ثلاثة هوامش مسجلة لمراجعتها قبل الجلسة.</p>
+          <div class="book-review-highlight-list" aria-live="polite" aria-busy="true">
+            <p class="book-detail-empty" role="status"><span class="book-detail-spinner" aria-hidden="true"></span><span>جارٍ تحميل الهوامش…</span></p>
+          </div>
+        </div>
+      </div>
+    </section>
     <div class="book-detail-actions book-detail-pdf-actions">
       ${getSafeBookPdfUrl(book.pdf_url)
         ?`<a class="book-pdf-download" href="${esc(getSafeBookPdfUrl(book.pdf_url))}" download>📥 تحميل PDF</a>`
@@ -2186,10 +2503,22 @@ async function openBookDetails(book){
     ${book.notes?`<div class="panel book-detail-about"><h3>عن الكتاب</h3><p>${esc(book.notes)}</p></div>`:""}
     <section aria-labelledby="bookNotesHeading">
       <div class="head">
-        <h3 id="bookNotesHeading">هوامش الأعضاء واقتباساتهم</h3>
+        <h3 id="bookNotesHeading">الاقتباسات حسب الصفحة</h3>
         <span id="bookDetailNoteCount" class="pill">جارٍ التحميل…</span>
       </div>
-      <p class="meta">اقتباسات وخاطرات وآراء أعضاء النادي حول هذا الكتاب.</p>
+      <p class="meta">اقتباسات الأعضاء وخاطراتهم مرتبة حسب رقم الصفحة، وتظهر الهوامش العامة دون رقم صفحة في النهاية.</p>
+      ${getCurrentMember()?`
+        <form class="book-detail-quote-form">
+          <label>الاقتباس
+            <textarea name="content" maxlength="4000" placeholder="اكتب اقتباسًا أو تعليقًا قصيرًا…" required></textarea>
+          </label>
+          <label>رقم الصفحة (اختياري)
+            <input name="page_number" type="number" min="1" step="1" ${Number(book.pages)>0?`max="${esc(book.pages)}"`:""} inputmode="numeric">
+          </label>
+          <button type="submit">حفظ الاقتباس</button>
+          <p class="status book-detail-quote-status" role="status"></p>
+        </form>
+      `:'<p class="status">اربط حسابك بعضوية النادي لإضافة اقتباس.</p>'}
       <div class="book-detail-notes" aria-live="polite" aria-busy="true">
         <p class="book-detail-empty" role="status"><span class="book-detail-spinner" aria-hidden="true"></span><span>جارٍ تحميل الهوامش والاقتباسات…</span></p>
       </div>
@@ -2203,32 +2532,14 @@ async function openBookDetails(book){
   const dialog=$("book-details");
   dialog.dataset.bookId=String(book.id);
   dialog.dataset.closing="false";
+  renderBookReviewQuestions(book);
   if(!dialog.open)dialog.showModal();
   $("bookDetailsContent").querySelector(".book-details-close").focus();
   $("bookDetailsContent").querySelector(".book-detail-cover-image")?.addEventListener("error",event=>{
     event.currentTarget.closest(".book-detail-cover")?.remove();
   });
-  try{
-    const notes=[];
-    for(let offset=0;;offset+=500){
-      const {data,error}=await db.from("book_margin_notes")
-        .select("id,book_id,member_id,note_type,page_number,content,created_at")
-        .eq("book_id",book.id)
-        .order("created_at",{ascending:false})
-        .range(offset,offset+499);
-      if(error)throw error;
-      notes.push(...(data||[]));
-      if(!data||data.length<500)break;
-    }
-    if(dialog.open&&dialog.dataset.bookId===String(book.id)){
-      renderBookDetailNotes(notes);
-    }
-  }catch(error){
-    console.error("Book detail notes load failed:",error);
-    if(dialog.open&&dialog.dataset.bookId===String(book.id)){
-      renderBookDetailNotes([],error);
-    }
-  }
+  void loadBookDetailReadingStatus(book,dialog);
+  void loadBookDetailNotes(book,dialog);
 }
 
 $("booksGrid").addEventListener("click",showBookDetails);
@@ -2327,6 +2638,71 @@ $("bookDetailsContent").addEventListener("click",async event=>{
   }
 });
 $("bookDetailsContent").addEventListener("submit",async event=>{
+  const reviewForm=event.target.closest(".book-review-question-form");
+  if(reviewForm){
+    event.preventDefault();
+    const dialog=$("book-details");
+    const book=allBooks.find(item=>String(item.id)===dialog.dataset.bookId);
+    const member=getCurrentMember();
+    const button=reviewForm.querySelector('button[type="submit"]');
+    const formStatus=$("bookDetailsContent").querySelector(".book-review-question-status");
+    const question=String(new FormData(reviewForm).get("question")||"").trim();
+    button.disabled=true;
+    status(formStatus,"جارٍ حفظ السؤال…");
+    try{
+      if(!member)throw new Error("اربط حسابك بعضوية النادي أولًا.");
+      if(!book)throw new Error("تعذر العثور على الكتاب.");
+      if(!question||question.length>500)throw new Error("اكتب سؤالًا من حرف واحد إلى 500 حرف.");
+      const savedQuestions=saveBookReviewQuestion(book.id,question);
+      renderBookReviewQuestions(book,savedQuestions);
+      reviewForm.reset();
+      status(formStatus,"تم حفظ السؤال لهذا الكتاب على هذا المتصفح.","ok");
+    }catch(error){
+      status(formStatus,"تعذر حفظ السؤال: "+error.message,"err");
+      console.error("Book review question save failed:",error);
+    }finally{
+      if(button.isConnected)button.disabled=false;
+    }
+    return;
+  }
+  const quoteForm=event.target.closest(".book-detail-quote-form");
+  if(quoteForm){
+    event.preventDefault();
+    const dialog=$("book-details");
+    const book=allBooks.find(item=>String(item.id)===dialog.dataset.bookId);
+    const member=getCurrentMember();
+    const button=quoteForm.querySelector('button[type="submit"]');
+    const formStatus=quoteForm.querySelector(".book-detail-quote-status");
+    const content=quoteForm.elements.namedItem("content").value.trim();
+    const pageInput=quoteForm.elements.namedItem("page_number").value;
+    const pageNumber=pageInput?Number(pageInput):null;
+    button.disabled=true;
+    status(formStatus,"جارٍ حفظ الاقتباس…");
+    try{
+      const result=await saveBookMarginNote(book,member,"quote",content,pageNumber);
+      quoteForm.reset();
+      if(result.rewardAdded)await loadClubData();
+      if(dialog.open&&book&&dialog.dataset.bookId===String(book.id)){
+        await loadBookDetailNotes(book,dialog);
+      }
+      if($("marginBookFilter").value===String(book.id))await loadMarginNotes();
+      status(
+        formStatus,
+        result.rewardError
+          ?`تم حفظ الاقتباس، لكن تعذّر تسجيل نقاط الاقتباس الأول: ${result.rewardError.message}`
+          :result.rewardAdded
+          ?"تم حفظ الاقتباس وإضافة 5 نقاط لأول اقتباس لك في هذا الكتاب."
+          :"تم حفظ الاقتباس بنجاح.",
+        result.rewardError?"err":"ok"
+      );
+    }catch(error){
+      status(formStatus,"تعذر حفظ الاقتباس: "+error.message,"err");
+      console.error("Book detail quote save failed:",error);
+    }finally{
+      if(button.isConnected)button.disabled=false;
+    }
+    return;
+  }
   const form=event.target.closest(".book-edit-form");
   if(!form)return;
   event.preventDefault();
@@ -3179,6 +3555,37 @@ async function loadMarginNotes(){
   }
 }
 
+async function saveBookMarginNote(book,member,noteType,content,pageNumber){
+  if(!member)throw new Error("اربط حسابك بعضوية النادي أولًا.");
+  if(!book)throw new Error("اختار كتابًا من المكتبة.");
+  if(!["quote","thought","critique"].includes(noteType))throw new Error("نوع الهامش غير صالح.");
+  if(!content||content.length>4000)throw new Error("اكتب هامشًا من حرف واحد إلى 4000 حرف.");
+  if(pageNumber!==null&&(!Number.isInteger(pageNumber)||pageNumber<1||
+    (Number(book.pages)>0&&pageNumber>Number(book.pages)))){
+    throw new Error("رقم الصفحة يجب أن يكون موجبًا وضمن صفحات الكتاب.");
+  }
+
+  const {error}=await db.from("book_margin_notes").insert({
+    book_id:book.id,
+    member_id:member.id,
+    note_type:noteType,
+    page_number:pageNumber,
+    content
+  });
+  if(error)throw error;
+
+  let rewardAdded=false;
+  let rewardError=null;
+  if(noteType==="quote"){
+    const {data,error:pointsError}=await db.rpc("award_first_margin_note_points",{
+      p_book_id:book.id
+    });
+    if(pointsError)rewardError=pointsError;
+    else rewardAdded=data===true;
+  }
+  return {rewardAdded,rewardError};
+}
+
 async function addMarginNote(event){
   event.preventDefault();
   const button=$("saveMarginNoteBtn");
@@ -3192,33 +3599,7 @@ async function addMarginNote(event){
   status($("marginNoteFormStatus"),"جارٍ حفظ الهامش…");
 
   try{
-    if(!member)throw new Error("اربط حسابك بعضوية النادي أولًا.");
-    if(!book)throw new Error("اختار كتابًا من المكتبة.");
-    if(!["quote","thought","critique"].includes(noteType))throw new Error("نوع الهامش غير صالح.");
-    if(!content||content.length>4000)throw new Error("اكتب هامشًا من حرف واحد إلى 4000 حرف.");
-    if(pageNumber!==null&&(!Number.isInteger(pageNumber)||pageNumber<1||
-      (Number(book.pages)>0&&pageNumber>Number(book.pages)))){
-      throw new Error("رقم الصفحة يجب أن يكون موجبًا وضمن صفحات الكتاب.");
-    }
-
-    const {error}=await db.from("book_margin_notes").insert({
-      book_id:book.id,
-      member_id:member.id,
-      note_type:noteType,
-      page_number:pageNumber,
-      content
-    });
-    if(error)throw error;
-
-    let rewardAdded=false;
-    let rewardError=null;
-    if(noteType==="quote"){
-      const {data,error:pointsError}=await db.rpc("award_first_margin_note_points",{
-        p_book_id:book.id
-      });
-      if(pointsError)rewardError=pointsError;
-      else rewardAdded=data===true;
-    }
+    const {rewardAdded,rewardError}=await saveBookMarginNote(book,member,noteType,content,pageNumber);
 
     $("marginNoteContent").value="";
     $("marginNotePage").value="";
@@ -4250,6 +4631,7 @@ function showAgentActionPreview(action){
     if(typeof changes.title==="string"&&changes.title.trim())safeChanges.title=changes.title.trim();
     if(typeof changes.author==="string"||changes.author===null)safeChanges.author=changes.author;
     if(typeof changes.category==="string"&&["رواية","طب","هندسة","فلسفة","تاريخ","علم نفس","علوم","تطوير ذات / تنمية بشرية","أخرى"].includes(changes.category))safeChanges.category=changes.category;
+    if(typeof changes.status==="string"&&["على قائمة القراءة","قيد القراءة","تمت قراءته"].includes(changes.status))safeChanges.status=changes.status;
     if(Number.isInteger(changes.pages)&&changes.pages>0)safeChanges.pages=changes.pages;
     if(changes.pages===null)safeChanges.pages=null;
     if(typeof changes.cover_url==="string"&&/^https:\/\//i.test(changes.cover_url))safeChanges.cover_url=changes.cover_url;
@@ -4296,7 +4678,7 @@ function showAgentActionPreview(action){
     :actionType==="delete_book"
       ?[["الكتاب المستهدف",proposalBook.title],["الإجراء","حذف الكتاب وهو إجراء لا يمكن التراجع عنه"]]
       :Object.entries(pendingBookProposal.changes).map(([key,value])=>{
-        const labels={title:"العنوان",author:"المؤلف",category:"التصنيف",pages:"عدد الصفحات",cover_url:"رابط الغلاف"};
+        const labels={title:"العنوان",author:"المؤلف",category:"التصنيف",status:"حالة الكتاب",pages:"عدد الصفحات",cover_url:"رابط الغلاف"};
         const displayValue=value===null||value===""?"غير محدد":String(value);
         const oldValue=proposalBook[key]===null||proposalBook[key]===""||proposalBook[key]===undefined
           ?"غير محدد"
@@ -4346,8 +4728,15 @@ function setAgentActionStatus(message,type=""){
   element.className=`status agent-action-status ${type}`;
 }
 function buildAgentActionRequest(action){
+  const activeSession=courtConnected
+    ?courtData.sessions.find(session=>session.status==="open")
+    :null;
+  const sessionBook=action==="session-questions"&&activeSession
+    ?allBooks.find(item=>String(item.id)===String(activeSession.book_id))
+    :null;
   const selectedBookId=$('marginBookFilter').value;
-  const book=allBooks.find(item=>String(item.id)===selectedBookId)
+  const book=sessionBook
+    ||allBooks.find(item=>String(item.id)===selectedBookId)
     ||allBooks.find(item=>item.status==="قيد القراءة")
     ||allBooks[0];
   if(!book)throw new Error("أضيفوا كتابًا إلى المكتبة أولًا.");
@@ -4374,6 +4763,12 @@ function buildAgentActionRequest(action){
 }
 function isBookMutationQuestion(question){
   return /كتاب|الكتاب|مكتبة|books?/iu.test(question)&&/(?:عدّل|عدل|تعديل|تغيير|غيّر|غير|حدّث|حدث|استبدل|احذف|حذف|امسح|إزالة|ازالة|تحديث|update|change|set|clear|delete|remove)/iu.test(question);
+}
+function isBookAdditionQuestion(question){
+  return /كتاب|الكتاب|مكتبة|books?/iu.test(question)&&/(?:أضف|أضيف|اضيف|اضف|تضيف|ضيف|إضافة|اضافة|سجل|سجّل|أدرج|ادخل|add)/iu.test(question);
+}
+function isBookDiscussionQuestion(question){
+  return /نقاش|مناقشة|جلسة|تحضير|أسئلة|اسئلة|محاور|discussion|session|prepare/iu.test(question);
 }
 async function askClubAssistant(question,history=[],bookCatalog=[]){
   const {data,error}=await db.functions.invoke('club-agent',{
@@ -4433,14 +4828,26 @@ $('agentForm').addEventListener('submit',async event=>{
   $('agentMessages').appendChild(typing);
   $('agentMessages').scrollTop=$('agentMessages').scrollHeight;
   try{
-    const bookCatalog=isBookMutationQuestion(question)
-      ?allBooks.slice(0,100).map(book=>({
+    const includeBookCatalog=isBookMutationQuestion(question)
+      ||isBookAdditionQuestion(question)
+      ||isBookDiscussionQuestion(requestQuestion)
+      ||["session-questions","notes-summary"].includes(action);
+    const catalogQuestion=requestQuestion.toLowerCase();
+    const matchingBooks=allBooks.filter(book=>
+      typeof book.title==="string"&&book.title.trim()&&catalogQuestion.includes(book.title.toLowerCase())
+    );
+    const prioritizedBooks=[
+      ...matchingBooks,
+      ...allBooks.filter(book=>!matchingBooks.includes(book))
+    ].slice(0,100);
+    const bookCatalog=includeBookCatalog
+      ?prioritizedBooks.map(book=>({
         id:String(book.id),
         title:String(book.title||"").slice(0,200),
         author:String(book.author||"").slice(0,160),
         category:String(book.category||"").slice(0,80),
-        pages:Number.isInteger(Number(book.pages))?Number(book.pages):null,
-        cover_url:getSafeBookCoverUrl(book.cover_url)
+        status:String(book.status||"").slice(0,80),
+        pages:Number.isInteger(Number(book.pages))&&Number(book.pages)>0?Number(book.pages):null
       }))
       :[];
     const result=await askClubAssistant(requestQuestion,agentHistory.slice(-8,-1),bookCatalog);

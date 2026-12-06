@@ -78,6 +78,13 @@ button:disabled{opacity:.55;cursor:not-allowed}
 .points-value{color:var(--gold);font-weight:800;white-space:nowrap}
 .admin-box{border:1px dashed var(--gold);border-radius:14px;padding:15px;margin-top:15px}
 .admin-box h3{color:var(--gold);margin-top:0}
+.admin-member-list{display:grid;gap:10px}
+.admin-member-row{display:grid;gap:10px;padding:13px;border:1px solid var(--line);border-radius:14px;background:var(--bg-card)}
+.admin-member-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.admin-member-controls{display:grid;grid-template-columns:minmax(100px,1fr) repeat(3,auto);align-items:end;gap:8px}
+.admin-member-controls label{font-size:12px;color:var(--muted)}
+.admin-member-controls input{min-width:0;padding:8px}
+.admin-member-delete{background:transparent;color:var(--err,#ff9c8a);border-color:var(--err,#ff9c8a)}
 .small-note{font-size:12px;color:var(--muted);line-height:1.8}
 .topbar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
 .role-card{border-top:3px solid var(--gold)}
@@ -612,6 +619,9 @@ button{border-radius:14px}
  .nav-pages .tab-group-label{min-height:30px}
  #tab-navbar .tab-btn{text-align:start}
  .profile-dashboard,.settings-grid{grid-template-columns:minmax(0,1fr)}
+ .admin-member-controls{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .admin-member-controls label{grid-column:1/-1}
+ .admin-member-controls button{width:100%;padding-inline:8px}
  .member-details-dialog{width:min(100%,600px);max-height:92dvh;border-radius:24px}
  .member-details-shell{padding:18px 16px calc(22px + env(safe-area-inset-bottom))}
 }
@@ -1277,6 +1287,14 @@ function renderCourt(){
 
 <div id="awardStatus" class="status">اختر العضو والإنجاز والكتاب.</div>
 <p class="small-note">الحضور والمناقشات والمراجعات محتاجين واجهات الجلسات والمراجعات للموقع؛ لذلك مش ظاهرين هنا لحد ما يتجهزوا بشكل صحيح.</p>
+
+<div class="admin-box">
+<h3>👥 إدارة أعضاء النادي</h3>
+<p class="small-note">يمكنك إضافة النقاط أو خصمها أو إزالة العضو من سجل النادي. إزالة العضوية لا تحذف حساب Supabase Auth أو صورة التخزين تلقائيًا. قد تمنع سجلات المحكمة والعجلة حذف العضو لحماية التاريخ.</p>
+<p class="small-note">تتطلب هذه الأدوات تطبيق ترحيل 202612060004_admin_member_management.sql في Supabase.</p>
+<div id="adminMembersStatus" class="status" role="status" aria-live="polite"></div>
+<div id="adminMembersList" class="admin-member-list"></div>
+</div>
 </div>
 </section>
 
@@ -3672,6 +3690,7 @@ async function loadClubData(){
     fillAwardMembers();
     fillCourtMembers();
     if(allBooks.length)await loadMemberProfiles();
+    return true;
 
   }catch(e){
     $("leaderboard").textContent="تعذر تحميل النقاط: "+e.message;
@@ -3679,6 +3698,7 @@ async function loadClubData(){
     $("membersGrid").innerHTML='<div class="card meta">تعذر تحميل الأعضاء والنقاط. تحقق من الاتصال ثم أعد المحاولة.</div>';
     status($("memberProfilesStatus"),"تعذر تحميل بيانات الأعضاء: "+e.message,"err");
     console.error(e);
+    return false;
   }
 }
 
@@ -4752,6 +4772,7 @@ function renderClubData(){
     :'<p class="meta">لا يوجد أعضاء مسجلون.</p>';
 
   renderMemberCards();
+  renderAdminMembers();
 
   $("pointsHistory").innerHTML=allPoints.length
     ?allPoints.slice(0,20).map(p=>{
@@ -4759,6 +4780,7 @@ function renderClubData(){
       const d=p.created_at
         ?new Date(p.created_at).toLocaleDateString("ar-EG")
         :"";
+      const pointsValue=Number(p.points)||0;
 
       return `
         <div class="history-row">
@@ -4766,7 +4788,7 @@ function renderClubData(){
             <b>${esc(m?.name||"عضو")}</b>
             <div class="meta">${esc(p.achievement||"إنجاز")} · ${d}</div>
           </div>
-          <span class="points-value">+${Number(p.points)||0}</span>
+          <span class="points-value">${pointsValue>0?"+":""}${pointsValue}</span>
         </div>
       `;
     }).join("")
@@ -4774,6 +4796,116 @@ function renderClubData(){
 
   renderMemberProfiles();
 }
+
+function renderAdminMembers(){
+  const list=$("adminMembersList");
+  if(activeUserId!==CLUB_ADMIN_ID){
+    list.replaceChildren();
+    return;
+  }
+  if(!allMembers.length){
+    list.innerHTML='<p class="meta">لا يوجد أعضاء لإدارتهم.</p>';
+    return;
+  }
+  list.innerHTML=allMembers.map(member=>{
+    const total=allPoints
+      .filter(point=>String(point.member_id)===String(member.id))
+      .reduce((sum,point)=>sum+(Number(point.points)||0),0);
+    const role=FOUNDING_MEMBER_IDS.has(member.id)?"عضو مؤسس":member.role||"عضو النادي";
+    return `<article class="admin-member-row" data-admin-member-row="${esc(member.id)}">
+      <div class="admin-member-heading">
+        <div><b>${esc(member.name||"عضو")}</b><div class="meta">${esc(role)}</div></div>
+        <span class="points-value">${total} نقطة</span>
+      </div>
+      <div class="admin-member-controls">
+        <label>عدد النقاط
+          <input type="number" min="1" max="1000" step="1" value="1" inputmode="numeric" data-admin-point-delta>
+        </label>
+        <button type="button" data-admin-member-action="add" data-member-id="${esc(member.id)}">＋ إضافة</button>
+        <button type="button" class="secondary" data-admin-member-action="subtract" data-member-id="${esc(member.id)}">− خصم</button>
+        <button type="button" class="admin-member-delete" data-admin-member-action="delete" data-member-id="${esc(member.id)}">حذف العضو</button>
+      </div>
+    </article>`;
+  }).join("");
+}
+
+function getAdminMemberErrorMessage(error){
+  const message=error?.message||String(error);
+  if(error?.code==="PGRST202"||/admin_(adjust_member_points|delete_club_member).*(not found|schema cache)/i.test(message)){
+    return "أدوات إدارة الأعضاء غير مفعّلة في Supabase. طبّق ترحيل 202612060004_admin_member_management.sql ثم أعد المحاولة.";
+  }
+  return message;
+}
+
+$("adminMembersList").addEventListener("click",async event=>{
+  const button=event.target.closest("[data-admin-member-action]");
+  if(!button)return;
+  if(activeUserId!==CLUB_ADMIN_ID){
+    status($("adminMembersStatus"),"هذه العملية متاحة لمدير النادي فقط.","err");
+    return;
+  }
+  const member=allMembers.find(item=>String(item.id)===button.dataset.memberId);
+  if(!member){
+    status($("adminMembersStatus"),"تعذر العثور على العضو؛ حدّث قائمة الأعضاء وحاول مجددًا.","err");
+    return;
+  }
+
+  const action=button.dataset.adminMemberAction;
+  const memberName=member.name||"عضو";
+  const role=FOUNDING_MEMBER_IDS.has(member.id)?"عضو مؤسس":member.role||"عضو النادي";
+  const row=button.closest("[data-admin-member-row]");
+  const rowButtons=[...row.querySelectorAll("button")];
+  rowButtons.forEach(item=>item.disabled=true);
+  try{
+    if(action==="delete"){
+      const confirmed=window.confirm(
+        `تأكيد إزالة العضو من النادي؟\n\nالاسم: ${memberName}\nالدور: ${role}\n\nسيُحذف سجل العضو ونقاطه والبيانات التابعة التي تسمح قيود قاعدة البيانات بحذفها. لن يُحذف حساب Supabase Auth أو ملف الصورة من Storage تلقائيًا. قد تمنع سجلات المحكمة أو العجلة الحذف لحماية تاريخها.`
+      );
+      if(!confirmed)return;
+      status($("adminMembersStatus"),`جارٍ إزالة ${memberName} من سجل النادي…`);
+      const {error}=await db.rpc("admin_delete_club_member",{p_member_id:member.id});
+      if(error)throw error;
+
+      const memberId=String(member.id);
+      memberProfileRows=memberProfileRows.filter(profile=>String(profile.member_id)!==memberId);
+      memberProfileStats.delete(memberId);
+      memberAvatarUrls.delete(memberId);
+      if(selectedMemberProfileId===memberId)selectedMemberProfileId="all";
+      const dialog=$("member-details-dialog");
+      if(dialog.open&&String(memberCardReturnFocus?.dataset.memberId||"")===memberId)dialog.close();
+      const membersRefreshed=await loadClubData();
+      const courtRefreshed=await loadSharedCourt();
+      const refreshSucceeded=membersRefreshed&&courtRefreshed;
+      status($("adminMembersStatus"),refreshSucceeded
+        ?`تم حذف سجل ${memberName} من النادي. لم يتغير حساب تسجيل الدخول أو ملف الصورة في Storage.`
+        :`تم حذف سجل ${memberName}، لكن تعذر تحديث بعض القوائم المرتبطة؛ حدّث الصفحة لإعادة تحميلها.`,
+        refreshSucceeded?"ok":"err");
+    }else if(action==="add"||action==="subtract"){
+      const input=row.querySelector("[data-admin-point-delta]");
+      const amount=Number(input.value);
+      if(!Number.isInteger(amount)||amount<1||amount>1000){
+        throw new Error("أدخل عددًا صحيحًا من 1 إلى 1000 نقطة.");
+      }
+      const delta=action==="add"?amount:-amount;
+      status($("adminMembersStatus"),`جارٍ ${action==="add"?"إضافة":"خصم"} ${amount} نقطة ${action==="add"?"لـ":"من"} ${memberName}…`);
+      const {error}=await db.rpc("admin_adjust_member_points",{
+        p_member_id:member.id,
+        p_delta:delta
+      });
+      if(error)throw error;
+      const refreshed=await loadClubData();
+      status($("adminMembersStatus"),refreshed
+        ?`تم ${action==="add"?"إضافة":"خصم"} ${amount} نقطة ${action==="add"?"لـ":"من"} ${memberName} وتحديث الرصيد.`
+        :`تم تعديل النقاط، لكن تعذر تحديث القوائم؛ حدّث الصفحة لإظهار الرصيد الجديد.`,"err");
+    }
+  }catch(error){
+    const message=getAdminMemberErrorMessage(error);
+    status($("adminMembersStatus"),`تعذر تنفيذ العملية: ${message}`,"err");
+    console.error("Admin member management failed:",error);
+  }finally{
+    rowButtons.forEach(item=>{if(item.isConnected)item.disabled=false;});
+  }
+});
 
 function fillAwardMembers(){
   const s=$("awardMember");

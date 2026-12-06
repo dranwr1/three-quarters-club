@@ -516,10 +516,10 @@ button{border-radius:14px}
  .tab-menu-toggle[hidden]{display:none}
  .tab-menu-backdrop{
   position:fixed;inset:0;z-index:35;display:block;width:100%;height:100%;
-  padding:0;border:0;border-radius:0;background:#02061766;opacity:0;visibility:hidden;
+  padding:0;border:0;border-radius:0;background:#02061766;opacity:0;visibility:hidden;pointer-events:none;
   transition:opacity .2s ease,visibility .2s;
  }
- .tab-menu-backdrop.is-visible{opacity:1;visibility:visible}
+ .tab-menu-backdrop.is-visible{opacity:1;visibility:visible;pointer-events:auto}
  .tab-menu-backdrop:hover:not(:disabled){opacity:1;transform:none}
  .member-card{gap:15px}
  .member-card-header{gap:10px}
@@ -597,6 +597,15 @@ button{border-radius:14px}
 }
 @media(max-width:650px){
  #tab-navbar.nav-shell{display:grid;grid-template-columns:minmax(0,1fr);overflow-y:auto}
+ #tab-navbar.nav-shell{
+  position:fixed;inset-inline:12px;inset-block-start:auto;inset-block-end:calc(84px + env(safe-area-inset-bottom));
+  top:auto;width:auto;max-width:none;max-height:min(70dvh,720px);margin:0;padding:12px;z-index:45;
+  flex-direction:column;align-items:stretch;justify-content:flex-start;gap:4px;
+  overflow-x:hidden;overflow-y:auto;border-radius:24px;overscroll-behavior:contain;
+  visibility:visible;opacity:1;transform:translateY(0) scale(1);
+  transition:opacity .2s ease,transform .2s ease,visibility .2s;
+ }
+ #tab-navbar.nav-shell.mobile-closed{visibility:hidden;opacity:0;transform:translateY(12px) scale(.98);pointer-events:none}
  .nav-groups{grid-template-columns:repeat(2,minmax(0,1fr))}
  #tab-navbar .nav-group-btn{min-height:48px;white-space:normal}
  .nav-pages{display:flex;align-items:stretch;flex-direction:column;gap:4px;padding:8px 0 0}
@@ -1498,7 +1507,8 @@ function setMobileTabsOpen(open){
   tabMenuToggle.querySelector("span").textContent=mobileTabsOpen?"×":"☰";
   tabMenuBackdrop.classList.toggle("is-visible",mobileTabsOpen);
   tabMenuBackdrop.setAttribute("aria-hidden",String(!mobileTabsOpen));
-  if(mobileTabsOpen)requestAnimationFrame(()=>updateTabIndicator());
+  if(mobileTabsOpen)requestAnimationFrame(()=>updateTabIndicator(undefined,true));
+  else updateTabIndicator(undefined,true);
 }
 tabMenuToggle.addEventListener("click",()=>setMobileTabsOpen(!mobileTabsOpen));
 tabMenuBackdrop.addEventListener("click",()=>setMobileTabsOpen(false));
@@ -1586,6 +1596,10 @@ tabNavbar.addEventListener("click",event=>{
   if(mobileTabsMedia.matches){
     setMobileTabsOpen(false);
     selectedSection.focus({preventScroll:true});
+    selectedSection.scrollIntoView({
+      behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",
+      block:"start"
+    });
   }else{
     tab.scrollIntoView({
       behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",
@@ -4543,9 +4557,19 @@ async function normalizeMemberAvatar(file){
     const context=canvas.getContext("2d");
     if(!context)throw new Error("تعذر تجهيز الصورة في هذا المتصفح.");
     context.drawImage(image,0,0,canvas.width,canvas.height);
-    const blob=await new Promise(resolve=>canvas.toBlob(resolve,"image/webp",0.86));
+    const encode=(type,quality)=>new Promise(resolve=>{
+      try{
+        canvas.toBlob(resolve,type,quality);
+      }catch(error){
+        resolve(null);
+      }
+    });
+    let blob=await encode("image/webp",0.86);
     if(!blob||blob.type!=="image/webp"){
-      throw new Error("المتصفح الحالي لا يدعم ترميز الصور بصيغة WebP عبر Canvas.");
+      blob=await encode("image/jpeg",0.85);
+    }
+    if(!blob||(blob.type!=="image/jpeg"&&blob.type!=="image/webp")){
+      throw new Error("تعذر تجهيز الصورة: المتصفح لا يدعم ترميز WebP أو JPEG عبر Canvas.");
     }
     if(blob.size>2*1024*1024)throw new Error("حجم الصورة بعد تجهيزها يتجاوز 2 ميجابايت.");
     return blob;
@@ -4557,7 +4581,7 @@ async function normalizeMemberAvatar(file){
 function describeMemberAvatarUploadError(error){
   const message=error?.message||String(error);
   const statusCode=String(error?.statusCode||"");
-  const migration="طبّق ترحيل 202612060002_member_profile_avatars.sql عبر `supabase db push` أو نفّذ ملف الترحيل كاملًا في Supabase SQL Editor.";
+  const migration="تحقق من تطبيق ترحيلي member avatars في Supabase، بما فيه 202612060003_member_profile_avatar_jpeg.sql.";
   if(statusCode==="404"||/bucket.{0,30}(not found|does not exist)/i.test(message)){
     return `${message}. باكيت التخزين الخاص member-avatars غير موجود؛ ${migration}`;
   }
@@ -4565,9 +4589,9 @@ function describeMemberAvatarUploadError(error){
     return `${message}. رفضت سياسات Storage رفع الصورة؛ تحقق من سياسات العضو والرفع والحذف في الترحيل، ومن أن جلسة الدخول مرتبطة بعضوية النادي. ${migration}`;
   }
   if(statusCode==="413"||/mime|content.?type|file.?size|too large|exceed/i.test(message)){
-    return `${message}. يجب أن يسمح الباكيت بصور image/webp حتى 2 ميجابايت؛ ${migration}`;
+    return `${message}. يجب أن يسمح الباكيت بصور image/webp وimage/jpeg حتى 2 ميجابايت؛ ${migration}`;
   }
-  return `${message}. إذا كان إعداد Storage غير مكتمل، فتحقق من تطبيق ترحيل 202612060002_member_profile_avatars.sql.`;
+  return `${message}. تحقق من إعدادات باكيت member-avatars وسياسات Storage، ثم ${migration}`;
 }
 
 $("memberProfileDashboardForm").addEventListener("submit",async event=>{
@@ -4608,11 +4632,12 @@ $("memberProfileDashboardForm").addEventListener("submit",async event=>{
       let uploadedAvatarPath=null;
       try{
         const imageBlob=await normalizeMemberAvatar(file);
-        uploadedAvatarPath=`${member.id}/${crypto.randomUUID()}.webp`;
+        const extension=imageBlob.type==="image/webp"?".webp":".jpg";
+        uploadedAvatarPath=`${member.id}/${crypto.randomUUID()}${extension}`;
         const {error:uploadError}=await db.storage.from(MEMBER_AVATAR_BUCKET)
           .upload(uploadedAvatarPath,imageBlob,{
           cacheControl:"3600",
-          contentType:"image/webp",
+          contentType:imageBlob.type,
           upsert:false
         });
         if(uploadError)throw new Error(describeMemberAvatarUploadError(uploadError));

@@ -1707,6 +1707,10 @@ function getMemberDisplayRole(member){
   return member.role||(FOUNDING_MEMBER_IDS.has(member.id)?"عضو مؤسس":"عضو النادي");
 }
 
+function getClubAdminUserId(member){
+  return String(member.user_id||member.id);
+}
+
 function getBookReviewQuestionStore(){
   let serialized;
   try{
@@ -3699,7 +3703,7 @@ async function loadClubData(){
         .order("created_at",{ascending:false}),
 
       activeUserId===CLUB_ADMIN_ID
-        ?db.from("club_admins").select("member_id")
+        ?db.from("club_admins").select("user_id")
         :Promise.resolve({data:[],error:null})
     ]);
 
@@ -3718,7 +3722,7 @@ async function loadClubData(){
         );
         console.error("Club admin list could not be loaded:",results[2].error);
       }else{
-        adminMemberIds=new Set((results[2].data||[]).map(row=>String(row.member_id)));
+        adminMemberIds=new Set((results[2].data||[]).map(row=>String(row.user_id)));
       }
     }else{
       adminMemberIds=new Set();
@@ -4853,8 +4857,9 @@ function renderAdminMembers(){
     const selectedRole=member.role||(FOUNDING_MEMBER_IDS.has(member.id)?"عضو مؤسس":"عضو");
     const roleOptions=[...CLUB_ROLE_OPTIONS];
     if(!roleOptions.includes(selectedRole))roleOptions.push(selectedRole);
-    const currentSuperAdmin=member.user_id===activeUserId;
-    const isAdmin=currentSuperAdmin||adminMemberIds?.has(String(member.id));
+    const adminUserId=getClubAdminUserId(member);
+    const currentSuperAdmin=adminUserId===activeUserId;
+    const isAdmin=currentSuperAdmin||adminMemberIds?.has(adminUserId);
     const adminStatus=adminMemberIds===null
       ?"تعذر التحقق من صفة المدير"
       :isAdmin?"مدير النادي":"ليس مديرًا";
@@ -4993,15 +4998,15 @@ $("adminMembersList").addEventListener("click",async event=>{
       if(adminMemberIds===null){
         throw new Error("تعذر التحقق من قائمة المديرين؛ أعد تحميل قائمة الأعضاء قبل المحاولة.");
       }
-      const memberId=String(member.id);
-      const isAdmin=member.user_id===CLUB_ADMIN_ID||adminMemberIds.has(memberId);
-      if(action==="admin-revoke"&&member.user_id===activeUserId){
+      const adminUserId=getClubAdminUserId(member);
+      const isAdmin=adminMemberIds.has(adminUserId);
+      if(action==="admin-revoke"&&adminUserId===activeUserId){
         throw new Error("لا يمكن إلغاء صفة المدير عن حسابك الحالي.");
       }
       if(action==="admin-grant"&&isAdmin){
         throw new Error("هذا العضو مدير بالفعل.");
       }
-      if(action==="admin-revoke"&&!adminMemberIds.has(memberId)){
+      if(action==="admin-revoke"&&!isAdmin){
         throw new Error("لم يعد هذا العضو موجودًا في قائمة المديرين.");
       }
       const confirmed=window.confirm(action==="admin-grant"
@@ -5013,21 +5018,21 @@ $("adminMembersList").addEventListener("click",async event=>{
         :`جارٍ إلغاء صفة المدير عن ${memberName}…`);
       if(action==="admin-grant"){
         const {data,error}=await db.from("club_admins")
-          .insert({member_id:member.id})
-          .select("member_id")
+          .insert({user_id:adminUserId})
+          .select("user_id")
           .single();
         if(error)throw error;
         if(!data)throw new Error("لم يؤكد Supabase إضافة العضو إلى قائمة المديرين.");
-        adminMemberIds.add(memberId);
+        adminMemberIds.add(adminUserId);
       }else{
         const {data,error}=await db.from("club_admins")
           .delete()
-          .eq("member_id",member.id)
-          .select("member_id")
+          .eq("user_id",adminUserId)
+          .select("user_id")
           .maybeSingle();
         if(error)throw error;
         if(!data)throw new Error("لم يُحذف سجل المدير؛ تحقق من صلاحيات RLS.");
-        adminMemberIds.delete(memberId);
+        adminMemberIds.delete(adminUserId);
       }
       renderAdminMembers();
       status($("adminMembersStatus"),action==="admin-grant"

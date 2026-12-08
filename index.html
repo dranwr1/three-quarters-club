@@ -1530,6 +1530,7 @@ let profileAvatarPreviewUrl = null;
 let bookProgressById = new Map();
 let bookPagesReadByCurrentMember = new Map();
 const booksWithProgressSaving = new Set();
+const booksWithProgressRequests = new Set();
 let selectedMemberProfileId = "all";
 let rouletteSpins = [];
 let rouletteRotation = 0;
@@ -3440,7 +3441,6 @@ function getArabicBookProgressError(error){
 async function saveBookReadingProgress(book,member,pagesRead){
   if(!book||!member)throw new Error("تعذر العثور على الكتاب أو العضو.");
   if(member.user_id!==activeUserId)throw new Error("يمكنك تعديل تقدم القراءة لحساب عضويتك فقط.");
-  if(booksWithProgressSaving.has(String(book.id)))throw new Error("جارٍ حفظ تقدم هذا الكتاب؛ انتظر قليلًا.");
   const totalPages=Number(book.pages);
   if(!Number.isInteger(totalPages)||totalPages<1){
     throw new Error("لا يمكن تسجيل التقدم حتى يُسجّل عدد صفحات صحيح لهذا الكتاب.");
@@ -3448,15 +3448,22 @@ async function saveBookReadingProgress(book,member,pagesRead){
   if(!Number.isInteger(pagesRead)||pagesRead<0||pagesRead>totalPages){
     throw new Error(`أدخل عددًا صحيحًا بين 0 و${book.pages} صفحة.`);
   }
-  const {error}=await db.from("book_reading_progress").upsert({
-    book_id:book.id,
-    member_id:member.id,
-    pages_read:pagesRead,
-    verified_by_ai:false,
-    verification_note:null,
-    updated_at:new Date().toISOString()
-  },{onConflict:"book_id,member_id"});
-  if(error)throw error;
+  const bookId=String(book.id);
+  if(booksWithProgressRequests.has(bookId))throw new Error("جارٍ حفظ تقدم هذا الكتاب؛ انتظر قليلًا.");
+  booksWithProgressRequests.add(bookId);
+  try{
+    const {error}=await db.from("book_reading_progress").upsert({
+      book_id:book.id,
+      member_id:member.id,
+      pages_read:pagesRead,
+      verified_by_ai:false,
+      verification_note:null,
+      updated_at:new Date().toISOString()
+    },{onConflict:"book_id,member_id"});
+    if(error)throw error;
+  }finally{
+    booksWithProgressRequests.delete(bookId);
+  }
 }
 
 $("booksGrid").addEventListener("click",async event=>{
@@ -3473,10 +3480,10 @@ $("booksGrid").addEventListener("click",async event=>{
   if(nextPages===previousPages)return;
 
   booksWithProgressSaving.add(bookId);
-  updateBookProgressLocally(book,member,nextPages);
-  filterBooks();
-  status($("booksStatus"),"جارٍ حفظ تقدمك…");
   try{
+    updateBookProgressLocally(book,member,nextPages);
+    filterBooks();
+    status($("booksStatus"),"جارٍ حفظ تقدمك…");
     await saveBookReadingProgress(book,member,nextPages);
     $("readingBookSelect").value=bookId;
     const result=await loadReadingProgress();

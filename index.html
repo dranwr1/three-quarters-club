@@ -898,7 +898,7 @@ button{border-radius:14px}
 </form>
 <details class="agent-book-options">
   <summary>بيانات اختيارية للكتاب وغلافه</summary>
-  <p class="small-note">تُستخدم هذه البيانات للكتاب الوحيد أو لأول كتاب في القائمة؛ وتُملأ بيانات بقية الكتب من البحث إن توفرت.</p>
+  <p class="small-note">مثال: «أضف كتاب العادات الذرية للدكتور جيمس كلير»؛ يُفصل العنوان عن المؤلف. تُستخدم البيانات الاختيارية للكتاب الوحيد أو لأول كتاب في القائمة، ويمكن إرفاق غلاف به؛ وتُملأ بيانات بقية الكتب من البحث إن توفرت.</p>
   <div class="agent-book-metadata">
     <label>المؤلف
       <input class="agent-book-author" type="text" maxlength="160" placeholder="اسم المؤلف">
@@ -925,7 +925,7 @@ button{border-radius:14px}
     <p class="status agent-book-cover-status" role="status"></p>
   </div>
 </details>
-<div id="agentStatus" class="status" role="status">المساعد يحتاج إعداد دالة Supabase ومفتاح API على الخادم قبل التشغيل.</div>
+<div id="agentStatus" class="status" role="status">اكتبوا سؤالكم أو طلب الإضافة؛ ستظهر تفاصيل أي مشكلة وخيارات المساعدة المحلية هنا.</div>
 <section id="agentActionPreview" class="agent-action-preview hidden" aria-labelledby="agentActionTitle" aria-live="polite">
   <h3 id="agentActionTitle">مراجعة إجراء مقترح</h3>
   <div class="agent-action-book-layout">
@@ -2886,7 +2886,7 @@ async function openBookDetails(book){
 $("booksGrid").addEventListener("click",showBookDetails);
 async function getCurrentMemberForBookMutation(){
   const {data:{session},error:sessionError}=await db.auth.getSession();
-  if(sessionError)throw sessionError;
+  if(sessionError)throw new Error(`تعذر التحقق من جلسة الدخول قبل العملية: ${sessionError.message||sessionError}`);
   if(!session||session.user.id!==activeUserId)throw new Error("انتهت جلسة الدخول؛ سجّل الدخول مجددًا.");
   const currentMember=getCurrentMember();
   if(!currentMember)throw new Error("حسابك غير مربوط بعضوية في النادي.");
@@ -2894,7 +2894,10 @@ async function getCurrentMemberForBookMutation(){
     .select("id")
     .eq("user_id",session.user.id)
     .maybeSingle();
-  if(error)throw error;
+  if(error){
+    if(error.code==="42501")throw new Error("رفضت صلاحيات قاعدة البيانات التحقق من عضويتك قبل رفع الغلاف.");
+    throw new Error(`تعذر التحقق من عضوية حسابك قبل رفع الغلاف: ${error.message||error}`);
+  }
   if(!member||String(member.id)!==String(currentMember.id)){
     throw new Error("تعذر التحقق من عضويتك الحالية؛ حدّث الجلسة وحاول مجددًا.");
   }
@@ -5500,14 +5503,17 @@ function getArabicBookWriteError(error){
 
 async function insertBookForCurrentMember(values){
   const {data:{session},error:sessionError}=await db.auth.getSession();
-  if(sessionError)throw sessionError;
+  if(sessionError)throw new Error(`تعذر التحقق من جلسة الدخول قبل حفظ الكتاب: ${sessionError.message||sessionError}`);
   if(!session)throw new Error("سجّل الدخول الأول.");
 
   const {data:member,error:memberError}=await db.from("members")
     .select("id")
     .eq("user_id",session.user.id)
     .maybeSingle();
-  if(memberError)throw memberError;
+  if(memberError){
+    if(memberError.code==="42501")throw new Error("رفضت صلاحيات قاعدة البيانات التحقق من عضويتك؛ تأكد من تسجيل الدخول وسياسات جدول members.");
+    throw new Error(`تعذر التحقق من عضوية حسابك: ${memberError.message||memberError}`);
+  }
   if(!member){
     throw new Error("حسابك مش مربوط بعضوية في النادي. تواصل مع المدير لربط الحساب بعضويتك.");
   }
@@ -5742,6 +5748,12 @@ function getAgentBookMetadata(){
 function getAgentCoverStorageError(error){
   const code=String(error?.statusCode||error?.code||"");
   const message=String(error?.message||error||"");
+  if(/timeout|timed out|انتهت مهلة/i.test(message)){
+    return "انتهت مهلة رفع الغلاف إلى Supabase Storage؛ تحقق من الاتصال ثم أعد المحاولة.";
+  }
+  if(error instanceof TypeError||/network|fetch failed|failed to fetch/i.test(message)){
+    return "تعذر الاتصال بمخزن Supabase Storage؛ تحقق من الشبكة وإعدادات المشروع ثم أعد المحاولة.";
+  }
   if(code==="404"||/bucket.*(?:not found|does not exist)|(?:not found|does not exist).*bucket/i.test(message)){
     return "مخزن book-covers غير موجود في Supabase Storage. أنشئ المخزن المطلوب أو أدخل رابط غلاف مباشر.";
   }
@@ -6061,11 +6073,22 @@ function isBookMutationQuestion(question){
   return /كتاب|كتب|الكتاب|مكتبة|books?/iu.test(question)&&/(?:عدّل|عدل|تعديل|تغيير|غيّر|غير|حدّث|حدث|استبدل|احذف|حذف|امسح|إزالة|ازالة|تحديث|update|change|set|clear|delete|remove)/iu.test(question);
 }
 function isBookAdditionQuestion(question){
-  return /كتاب|كتب|الكتاب|مكتبة|books?/iu.test(question)&&/(?:أضف|أضيف|اضيف|اضف|تضيف|ضيف|إضافة|اضافة|سجل|سجّل|أدرج|ادخل|add)/iu.test(question);
+  return /كتاب|كتب|الكتاب|مكتبة|books?/iu.test(question)&&/(?:أضف|أضيف|اضيف|اضف|تضيف|ضيف|إضافة|اضافة|سجل|سجّل|أدرج|ادخل|add)/iu.test(question)&&!/(?:لا|ما|مش)\s*(?:عايز|أريد|اريد|محتاج).{0,20}(?:إضافة|اضافة|أضيف|اضيف|أضف|اضف)|(?:لا|ما)\s*(?:تضف|تضيف|تضيفوا|أضف|اضف|تسجل|تسجّل|تدرج)/u.test(question);
+}
+function parseAssistantBookEntry(value){
+  const raw=String(value||"").trim();
+  const authorMatch=raw.match(/(?:^|\s)(?:للدكتور(?:ة)?|للكاتب(?:ة)?|للمؤلف(?:ة)?|من\s+تأليف|تأليف)\s+([^،,;؛|\n]+?)\s*$/u);
+  const author=authorMatch?.[1]?.replace(/[\s"'«»]+$/gu,"").trim()||"";
+  const title=raw
+    .replace(/^\s*(?:ال)?كتاب(?:ًا|ا|ين|ان)?\s+/u,"")
+    .replace(/\s+(?:للدكتور(?:ة)?|للكاتب(?:ة)?|للمؤلف(?:ة)?|من\s+تأليف|تأليف)\s+[^،,;؛|\n]+?\s*$/u,"")
+    .replace(/^[\s"'«「([{]+|[\s"'»」)\]}،,.;:!?؟]+$/gu,"")
+    .trim();
+  return title.length>1&&title.length<=200?{title,author}:null;
 }
 function getMultipleBookTitles(question){
   if(!isBookAdditionQuestion(question))return null;
-  const marker=/(?:عدة كتب|مجموعة كتب|الكتب|كتابين|كتابان|كتب)/u.exec(question);
+  const marker=/(?<![\p{L}\p{N}])(?:عدة كتب|مجموعة كتب|الكتب|كتابين|كتابان|كتب)(?![\p{L}\p{N}])/u.exec(question);
   let list;
   if(marker){
     const rest=question.slice(marker.index+marker[0].length);
@@ -6079,15 +6102,14 @@ function getMultipleBookTitles(question){
     list=question.slice(singleMarker.index+singleMarker[0].length)
       .replace(/\s+و(?:ال)?كتاب\s+/gu,", ");
   }
-  list=list.replace(/\s+(?:(?:إلى|الى)\s+)?(?:المكتبة|قائمة القراءة|مكتبة النادي).*$/u,"");
+  list=list.replace(/\s+(?:(?:(?:إلى|الى|في)\s+)?(?:المكتبة|مكتبة النادي|قائمة القراءة)|للمكتبة|للقائمة).*$/u,"");
   list=list.replace(/\s+و(?:ال)?كتاب\s+/gu,", ");
-  const titles=list.split(/(?:\r?\n|[،,;؛|]|\s+(?=\d+\s*[.)\-:])|\s+و(?:\s+كتاب)?\s+)/u)
+  const titles=list.split(/(?:\r?\n|[،,;؛|]|\s+(?=\d+\s*[.)\-:]))/u)
     .map(title=>title
       .replace(/^\s*(?:\d+[.)\-:]|[-*•])\s*/u,"")
-      .replace(/^\s*(?:ال)?كتاب(?:ين|ان)?\s+/u,"")
-      .replace(/^[\s"'«「([{]+|[\s"'»」)\]}،,.;:!?؟]+$/gu,"")
       .trim())
-    .filter(title=>title.length>1&&title.length<=200);
+    .map(parseAssistantBookEntry)
+    .filter(Boolean);
   return titles.length?titles:null;
 }
 function isBookDiscussionQuestion(question){
@@ -6101,10 +6123,29 @@ function normalizeAssistantBookText(value){
     .replace(/ة/g,"ه")
     .replace(/\s+/g," ").trim();
 }
-async function askClubAssistant(question,history=[],bookCatalog=[],bookMetadata={},accessToken){
+function getAgentFunctionErrorMessage(statusCode,serverMessage=""){
+  const detail=String(serverMessage||"").trim();
+  if(statusCode===401||statusCode===403){
+    return `تعذر التحقق من صلاحية جلسة الدخول${detail?`: ${detail}`:""} سجّلوا الخروج ثم الدخول مجددًا.`;
+  }
+  if(statusCode===404){
+    return "دالة club-agent غير منشورة أو أن عنوان المشروع غير صحيح. تحقّقوا من نشر الدالة في Supabase.";
+  }
+  if(statusCode===429){
+    return `خدمة المساعد تلقت طلبات كثيرة؛ انتظروا قليلًا ثم أعيدوا المحاولة.${detail?` (${detail})`:""}`;
+  }
+  if(statusCode===408||statusCode===504){
+    return `انتهت مهلة خدمة club-agent${detail?`: ${detail}`:""}؛ جرى الانتقال إلى المساعدة المحلية.`;
+  }
+  if(statusCode>=500){
+    return `حدث خطأ داخل دالة club-agent في Supabase (HTTP ${statusCode})${detail?`: ${detail}`:""}.`;
+  }
+  return detail||`رفضت دالة club-agent الطلب (HTTP ${statusCode}).`;
+}
+async function askClubAssistant(question,history=[],bookCatalog=[],bookMetadata={},accessToken,timeoutMs=25000){
   if(!accessToken)throw new Error("انتهت جلسة الدخول قبل الاتصال بالمساعد.");
   const controller=new AbortController();
-  const timeout=setTimeout(()=>controller.abort(),25000);
+  const timeout=setTimeout(()=>controller.abort(),timeoutMs);
   let response;
   try{
     response=await fetch(`${SUPABASE_URL}/functions/v1/club-agent`,{
@@ -6119,21 +6160,32 @@ async function askClubAssistant(question,history=[],bookCatalog=[],bookMetadata=
     });
   }catch(error){
     clearTimeout(timeout);
-    if(controller.signal.aborted)throw new Error("انتهت مهلة الاتصال بالمساعد بعد 25 ثانية؛ جرى الانتقال إلى المساعدة المحلية.");
+    if(controller.signal.aborted)throw new Error(`انتهت مهلة الاتصال بالمساعد بعد ${Math.ceil(timeoutMs/1000)} ثانية؛ جرى الانتقال إلى المساعدة المحلية.`);
+    if(error instanceof TypeError){
+      throw new Error("تعذر الوصول إلى شبكة Supabase أو دالة المساعد؛ تحقّقوا من الاتصال بالإنترنت وعنوان المشروع.");
+    }
     throw new Error(`تعذر الاتصال بدالة المساعد: ${error.message||error}`);
   }
-  let data;
+  let responseText;
   try{
-    data=await response.json();
+    responseText=await response.text();
   }catch(error){
-    clearTimeout(timeout);
-    if(controller.signal.aborted)throw new Error("انتهت مهلة قراءة رد المساعد بعد 25 ثانية؛ جرى الانتقال إلى المساعدة المحلية.");
-    throw new Error(`أعادت دالة المساعد استجابة غير مفهومة (HTTP ${response.status}).`);
+    if(controller.signal.aborted)throw new Error(`انتهت مهلة قراءة رد المساعد بعد ${Math.ceil(timeoutMs/1000)} ثانية؛ جرى الانتقال إلى المساعدة المحلية.`);
+    throw new Error(`تعذر استلام رد دالة المساعد كاملًا (HTTP ${response.status}); جرى الانتقال إلى المساعدة المحلية.`);
   }finally{
     clearTimeout(timeout);
   }
+  let data=null;
+  try{
+    data=JSON.parse(responseText);
+  }catch{
+    const bodyDetail=responseText.trim().slice(0,240);
+    throw new Error(response.ok
+      ?`أعادت دالة المساعد ردًا غير صالح بصيغة JSON (HTTP ${response.status})${bodyDetail?`: ${bodyDetail}`:""}؛ جرى الانتقال إلى المساعدة المحلية.`
+      :getAgentFunctionErrorMessage(response.status,bodyDetail));
+  }
   if(!response.ok){
-    throw new Error(data?.error||data?.message||`رفضت دالة المساعد الطلب (HTTP ${response.status}).`);
+    throw new Error(getAgentFunctionErrorMessage(response.status,data?.error||data?.message));
   }
   if(typeof data?.answer!=="string")throw new Error(data?.error||"لم تُرجع دالة المساعد إجابة صالحة.");
   return {
@@ -6259,14 +6311,18 @@ function getLocalAssistantFallback(question,requestedBookTitles,metadata,error){
     const proposals=[];
     const outcomes=[];
     const seen=new Set();
-    requestedBookTitles.forEach((title,index)=>{
-      const perBookMetadata=index===0?metadata:{};
+    requestedBookTitles.forEach((entry,index)=>{
+      const title=entry.title;
+      const perBookMetadata={
+        ...(index===0?metadata:{}),
+        ...(!metadata.author&&entry.author?{author:entry.author}:{})
+      };
       const duplicate=getLocalBookDuplicate(title,perBookMetadata.author);
       if(duplicate){
         outcomes.push(`• ${title}: تم التجاوز؛ الكتاب موجود بالفعل${duplicate.author?` للمؤلف ${duplicate.author}`:""}.`);
         return;
       }
-      const normalized=normalizeAssistantBookText(title);
+      const normalized=`${normalizeAssistantBookText(title)}|${normalizeAssistantBookText(perBookMetadata.author||"")}`;
       if(seen.has(normalized)){
         outcomes.push(`• ${title}: تم التجاوز؛ العنوان مكرر في الطلب نفسه.`);
         return;
@@ -6349,22 +6405,26 @@ $('agentForm').addEventListener('submit',async event=>{
       ||isBookDiscussionQuestion(requestQuestion)
       ||/(?:كتاب|كتب|مكتبة|مؤلف|كاتب|وصف|ملخص|ناشر|تصنيف|isbn|book|library|author|description|synopsis|publisher)/iu.test(requestQuestion)
       ||["session-questions","notes-summary"].includes(action);
-    const catalogQuestion=requestQuestion.toLowerCase();
+    const catalogQuestion=normalizeAssistantBookText(requestQuestion);
     const queryTerms=catalogQuestion.split(/[^\p{L}\p{N}]+/u).filter(term=>term.length>2);
     const getBookMatchScore=book=>{
       const fields=[
-        [book.title,4],
-        [book.author,3],
-        [book.notes||book.description||book.synopsis,2],
-        [book.category,1],
+        [book.title,5],
+        [book.author,4],
+        [book.category,2],
+        [book.notes,2],
+        [book.description,2],
+        [book.synopsis,2],
         [book.status,1],
         [[book.publisher,book.isbn,book.language,book.edition,book.series].filter(Boolean).join(" "),1]
       ];
-      return fields.reduce((score,[value,weight])=>{
-        if(typeof value!=="string"||!value.trim())return score;
-        const normalized=value.toLowerCase();
-        return score+queryTerms.filter(term=>normalized.includes(term)).length*weight;
+      const score=fields.reduce((total,[value,weight])=>{
+        if(typeof value!=="string"||!value.trim())return total;
+        const normalized=normalizeAssistantBookText(value);
+        return total+queryTerms.filter(term=>normalized.includes(term)).length*weight;
       },0);
+      const normalizedTitle=normalizeAssistantBookText(book.title);
+      return normalizedTitle.length>2&&catalogQuestion.includes(normalizedTitle)?score+100:score;
     };
     const matchingBooks=allBooks
       .map((book,index)=>({book,index,score:getBookMatchScore(book)}))
@@ -6402,20 +6462,32 @@ $('agentForm').addEventListener('submit',async event=>{
       const outcomes=[];
       const proposedBooks=[];
       let anyFallback=false;
-      const seenTitles=new Set();
-      for(const [index,title] of requestedBookTitles.entries()){
-        const perBookMetadata=index===0?metadata:{};
-        const normalizedTitle=normalizeAssistantBookText(title);
+      const seenBooks=new Set();
+      const lookupDeadline=Date.now()+60000;
+      for(const [index,entry] of requestedBookTitles.entries()){
+        const title=entry.title;
+        const perBookMetadata={
+          ...(index===0?metadata:{}),
+          ...(!metadata.author&&entry.author?{author:entry.author}:{})
+        };
         const duplicate=getLocalBookDuplicate(title,perBookMetadata.author);
         if(duplicate){
           outcomes.push(`• ${title}: تم التجاوز؛ الكتاب موجود بالفعل${duplicate.author?` للمؤلف ${duplicate.author}`:""}.`);
           continue;
         }
-        if(seenTitles.has(normalizedTitle)){
+        const normalizedBook=`${normalizeAssistantBookText(title)}|${normalizeAssistantBookText(perBookMetadata.author||"")}`;
+        if(seenBooks.has(normalizedBook)){
           outcomes.push(`• ${title}: تم التجاوز؛ العنوان مكرر في الطلب نفسه.`);
           continue;
         }
-        seenTitles.add(normalizedTitle);
+        seenBooks.add(normalizedBook);
+        const remainingMs=lookupDeadline-Date.now();
+        if(remainingMs<1000){
+          anyFallback=true;
+          proposedBooks.push(getLocalBookAddition(title,perBookMetadata));
+          outcomes.push(`• ${title}: انتهت مهلة البحث الإجمالية؛ أُعدّ العنوان والبيانات المدخلة محليًا للمراجعة دون تخمين بيانات أخرى.`);
+          continue;
+        }
         status($('agentStatus'),`جارٍ البحث عن الكتاب ${index+1} من ${requestedBookTitles.length}: ${title}…`);
         try{
           const item=await askClubAssistant(
@@ -6423,7 +6495,8 @@ $('agentForm').addEventListener('submit',async event=>{
             agentHistory.slice(-8,-1),
             bookCatalog,
             perBookMetadata,
-            session.access_token
+            session.access_token,
+            Math.min(25000,remainingMs)
           );
           anyFallback=anyFallback||item.fallback;
           const book=item.suggestedAction?.book;
@@ -6433,7 +6506,9 @@ $('agentForm').addEventListener('submit',async event=>{
           }else if(/موجود بالفعل|تمت إضافته|لن أقترح إضافة نسخة مكررة/u.test(item.answer)){
             outcomes.push(`• ${title}: تم التجاوز؛ ${item.answer}`);
           }else{
-            outcomes.push(`• ${title}: تعذّر إعداد اقتراح من خدمة البحث. ${item.answer}`);
+            anyFallback=true;
+            proposedBooks.push(getLocalBookAddition(title,perBookMetadata));
+            outcomes.push(`• ${title}: تعذّر التحقق الخارجي من بيانات الكتاب. أعددت العنوان والبيانات المدخلة محليًا للمراجعة، دون تخمين بيانات أخرى. السبب: ${item.answer}`);
           }
         }catch(error){
           anyFallback=true;

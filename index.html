@@ -42,7 +42,7 @@ section{margin:25px 0;scroll-margin-top:85px}
 .hero p,.rules li{color:var(--muted);line-height:1.9}
 .quote{text-align:center;align-self:center;font:700 24px Amiri;color:var(--gold)}
 .design-preview{width:100%;max-height:350px;object-fit:cover;object-position:top;border-radius:13px;border:1px solid var(--line);display:block;margin-top:14px}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:13px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:13px;min-width:0}
 .grid-sections{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:1.5rem;margin-bottom:2rem}
 .search-container{margin-bottom:1.5rem}
 .search-container input{width:100%;padding:.85rem 1rem;background-color:var(--bg-card);border:1px solid var(--border-color);border-radius:10px;color:var(--text-primary);font-size:1rem}
@@ -228,20 +228,22 @@ main.container{padding-top:1rem}
 .card{padding:20px;box-shadow:0 8px 26px #00000014;transition:transform .36s cubic-bezier(.22,1,.36,1),border-color .25s ease,box-shadow .3s ease,background-color .3s ease}
 .card:hover{transform:translateY(-3px);box-shadow:0 14px 32px #0002}
 .book-card{
- display:flex;flex-direction:column;gap:16px;min-width:0;min-height:100%;
+ display:flex;flex-direction:column;gap:16px;width:100%;min-width:0;min-height:100%;
  padding:clamp(18px,3vw,24px);border-radius:28px;
  background:linear-gradient(145deg,color-mix(in srgb,var(--bg-card) 94%,var(--accent-color)),var(--bg-card) 64%);
  box-shadow:0 10px 28px #00000012;
  transition:transform .28s cubic-bezier(.22,1,.36,1),border-color .25s ease,box-shadow .28s ease;
+ overflow-wrap:anywhere;word-break:normal;
 }
 .book-card:hover{transform:translateY(-3px);border-color:color-mix(in srgb,var(--accent-color) 45%,var(--line));box-shadow:0 16px 34px #0002}
-.book-library-section{grid-column:1/-1;display:grid;gap:12px;min-width:0}
+.book-library-section{grid-column:1/-1;display:grid;gap:12px;min-width:0;width:100%}
 .book-library-section>h3{margin:0;color:var(--text-main);font-size:clamp(18px,2.2vw,22px)}
 .book-library-section.is-reading{padding:clamp(14px,2.5vw,22px);border:1px solid color-mix(in srgb,var(--accent-color) 42%,var(--line));border-radius:26px;background:color-mix(in srgb,var(--accent-glow) 42%,var(--bg-card))}
-.book-library-section-grid{min-width:0}
-.book-card-top,.book-card-footer{display:flex;align-items:center;justify-content:space-between;gap:9px;flex-wrap:wrap}
+.book-library-section-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));min-width:0;width:100%}
+.book-card-top,.book-card-footer{display:flex;align-items:flex-start;justify-content:space-between;gap:9px;flex-wrap:wrap;min-width:0}
 .book-card-top{min-width:0}
-.book-card-main{display:grid;grid-template-columns:clamp(72px,22vw,104px) minmax(0,1fr);align-items:center;gap:15px;min-width:0}
+.book-card-main{display:grid;grid-template-columns:minmax(72px,104px) minmax(0,1fr);align-items:center;gap:15px;min-width:0}
+.book-card-main>*{min-width:0}
 .book-cover{
  position:relative;display:grid;place-items:center;width:100%;min-width:0;aspect-ratio:3/4;overflow:hidden;
  border:1px solid color-mix(in srgb,var(--accent-color) 34%,var(--line));border-radius:19px;
@@ -307,6 +309,7 @@ main.container{padding-top:1rem}
  display:inline-flex;align-items:center;gap:6px;max-width:100%;
  border:1px solid var(--line);border-radius:999px;padding:5px 11px;
  font-size:12px;font-weight:700;line-height:1.4;
+ overflow-wrap:anywhere;word-break:normal;
 }
 .book-category{color:var(--text-main);background:var(--bg-primary)}
 .book-status{color:var(--button-text);background:var(--accent-color);border-color:transparent}
@@ -314,6 +317,16 @@ main.container{padding-top:1rem}
 .book-card .book-open-button{margin:0;border-radius:999px;padding:8px 15px;font-size:13px}
 .book-card:active,.member-card:active,.profile-filter:active{transform:scale(.985)}
 @media(max-width:400px){.book-quick-progress{grid-template-columns:1fr}.book-quick-progress-button{width:100%}}
+.agent-book-options{margin-top:10px;border:1px solid var(--line);border-radius:16px;background:var(--bg-primary);padding:10px 13px}
+.agent-book-options summary{color:var(--text-main);font-weight:700;cursor:pointer}
+.agent-book-metadata{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:10px;margin-top:12px}
+.agent-book-metadata label{display:grid;align-content:start;gap:5px;min-width:0;color:var(--text-muted);font-size:13px}
+.agent-book-metadata .agent-book-notes-field,.agent-book-metadata .agent-book-cover-field{grid-column:1/-1}
+.agent-book-metadata textarea{grid-column:auto;min-height:80px}
+.agent-book-cover-file{padding:8px}
+.agent-book-cover-preview{display:block;width:auto;max-width:min(100%,170px);max-height:230px;object-fit:contain;border:1px solid var(--line);border-radius:12px}
+.agent-book-cover-preview[hidden]{display:none}
+.agent-book-cover-status{grid-column:1/-1;margin:0}
 .member-card{
  display:grid;gap:18px;min-width:0;padding:clamp(20px,3vw,26px);
  border:1px solid color-mix(in srgb,var(--line) 78%,transparent);
@@ -883,6 +896,35 @@ button{border-radius:14px}
 <textarea id="agentQuestion" placeholder="اكتب سؤالك للمساعد الذكي…" aria-label="سؤالك للمساعد الذكي" rows="2" maxlength="2000" required></textarea>
 <button id="agentSend" type="submit" aria-label="إرسال السؤال">إرسال</button>
 </form>
+<details class="agent-book-options">
+  <summary>بيانات اختيارية للكتاب وغلافه</summary>
+  <p class="small-note">تُستخدم هذه البيانات للكتاب الوحيد أو لأول كتاب في القائمة؛ وتُملأ بيانات بقية الكتب من البحث إن توفرت.</p>
+  <div class="agent-book-metadata">
+    <label>المؤلف
+      <input class="agent-book-author" type="text" maxlength="160" placeholder="اسم المؤلف">
+    </label>
+    <label>التصنيف / النوع
+      <select class="agent-book-category">
+        <option value="">استخدم التصنيف المقترح</option>
+        <option>رواية</option><option>طب</option><option>هندسة</option><option>فلسفة</option><option>تاريخ</option><option>علم نفس</option><option>علوم</option><option>تطوير ذات / تنمية بشرية</option><option>أخرى</option>
+      </select>
+    </label>
+    <label>عدد الصفحات
+      <input class="agent-book-pages" type="number" min="1" max="100000" step="1" inputmode="numeric" placeholder="اختياري">
+    </label>
+    <label class="agent-book-notes-field">الوصف أو الملخص
+      <textarea class="agent-book-notes" maxlength="4000" placeholder="نبذة أو ملخص عن الكتاب"></textarea>
+    </label>
+    <label class="agent-book-cover-field">رابط الغلاف
+      <input class="agent-book-cover-url" type="url" inputmode="url" placeholder="https://…">
+    </label>
+    <label class="agent-book-cover-field">أو اختر صورة غلاف (WebP مفضّل)
+      <input class="agent-book-cover-file" type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif">
+    </label>
+    <img class="agent-book-cover-preview" alt="معاينة غلاف الكتاب" hidden>
+    <p class="status agent-book-cover-status" role="status"></p>
+  </div>
+</details>
 <div id="agentStatus" class="status" role="status">المساعد يحتاج إعداد دالة Supabase ومفتاح API على الخادم قبل التشغيل.</div>
 <section id="agentActionPreview" class="agent-action-preview hidden" aria-labelledby="agentActionTitle" aria-live="polite">
   <h3 id="agentActionTitle">مراجعة إجراء مقترح</h3>
@@ -5434,6 +5476,9 @@ $("logoutBtn").addEventListener("click",async()=>{
 function getArabicBookWriteError(error){
   const code=String(error?.code||"");
   const message=String(error?.message||error||"");
+  if(code==="23505"||/duplicate key|already exists/i.test(message)){
+    return "الكتاب موجود بالفعل؛ تم تجاوز الإضافة المكررة.";
+  }
   if(code==="42501"||/row.level security|permission denied|not allowed/i.test(message)){
     return "رفضت صلاحيات قاعدة البيانات إضافة الكتاب. تأكد من تسجيل الدخول وربط الحساب بعضوية النادي وسياسات جدول books.";
   }
@@ -5668,6 +5713,151 @@ function clearAgentActionPreview(){
   $("cancelAgentAction").disabled=false;
   $("cancelAgentAction").textContent="إلغاء";
 }
+function getAgentBookMetadata(){
+  const section=$("ai-agent");
+  const pagesInput=section.querySelector(".agent-book-pages").value.trim();
+  const pages=pagesInput?Number(pagesInput):null;
+  if(pagesInput&&(!Number.isInteger(pages)||pages<1||pages>100000)){
+    throw new Error("عدد الصفحات الاختياري يجب أن يكون عددًا صحيحًا بين 1 و100000.");
+  }
+  const rawCoverUrl=section.querySelector(".agent-book-cover-url").value.trim();
+  const coverUrl=rawCoverUrl?getSafeBookCoverUrl(rawCoverUrl):null;
+  if(rawCoverUrl&&!coverUrl)throw new Error("رابط الغلاف يجب أن يكون رابط HTTP أو HTTPS صالحًا.");
+  const metadata={
+    author:section.querySelector(".agent-book-author").value.trim(),
+    category:section.querySelector(".agent-book-category").value,
+    pages,
+    notes:section.querySelector(".agent-book-notes").value.trim(),
+    cover_url:coverUrl
+  };
+  return Object.fromEntries(Object.entries(metadata).filter(([,value])=>value!==""&&value!==null));
+}
+function getAgentCoverStorageError(error){
+  const code=String(error?.statusCode||error?.code||"");
+  const message=String(error?.message||error||"");
+  if(code==="404"||/bucket.*(?:not found|does not exist)|(?:not found|does not exist).*bucket/i.test(message)){
+    return "مخزن book-covers غير موجود في Supabase Storage. أنشئ المخزن المطلوب أو أدخل رابط غلاف مباشر.";
+  }
+  if(code==="401"||code==="403"||/row.level security|permission denied|not allowed|unauthorized/i.test(message)){
+    return "رفضت سياسات Supabase Storage رفع الغلاف. تأكد من تسجيل الدخول وسياسة الرفع إلى book-covers.";
+  }
+  if(code==="413"||/too large|exceed|payload|size limit/i.test(message)){
+    return "رفض Supabase الصورة لأنها تتجاوز حد حجم المخزن؛ اختر صورة أصغر من 5 ميجابايت.";
+  }
+  if(/mime|content.type|unsupported media|format/i.test(message)){
+    return "رفض المخزن صيغة الصورة. جرّب JPEG أو PNG أو WebP، أو أدخل رابط غلاف مباشر.";
+  }
+  return `تعذر رفع الغلاف إلى book-covers: ${message||"خطأ غير معروف"}`;
+}
+function resizeAgentCoverToWebp(file){
+  if(typeof createImageBitmap!=="function")return Promise.resolve(null);
+  return createImageBitmap(file).then(bitmap=>{
+    try{
+      const scale=Math.min(1,1400/Math.max(bitmap.width,bitmap.height));
+      const canvas=document.createElement("canvas");
+      canvas.width=Math.max(1,Math.round(bitmap.width*scale));
+      canvas.height=Math.max(1,Math.round(bitmap.height*scale));
+      const context=canvas.getContext("2d");
+      if(!context)return null;
+      context.drawImage(bitmap,0,0,canvas.width,canvas.height);
+      return new Promise(resolve=>canvas.toBlob(blob=>
+        resolve(blob?.type==="image/webp"?blob:null),"image/webp",0.86
+      ));
+    }finally{
+      bitmap.close?.();
+    }
+  }).catch(error=>{
+    console.warn("WebP cover conversion unavailable; using the original image.",error);
+    return null;
+  });
+}
+async function uploadAgentBookCover(file){
+  const allowedTypes=["image/jpeg","image/png","image/webp","image/gif","image/avif"];
+  if(!allowedTypes.includes(file.type))throw new Error("صيغة الصورة غير مدعومة؛ استخدم JPEG أو PNG أو WebP أو GIF أو AVIF.");
+  if(file.size>5*1024*1024)throw new Error("حجم صورة الغلاف يتجاوز 5 ميجابايت.");
+  const member=await getCurrentMemberForBookMutation();
+  const webpBlob=file.type==="image/webp"?file:await resizeAgentCoverToWebp(file);
+  const uploadOptions=webpBlob
+    ?[{blob:webpBlob,extension:"webp",mimeType:"image/webp"}]
+    :[];
+  if(!webpBlob||file.type!=="image/webp"){
+    const extension=file.name.split(".").pop()?.toLowerCase().replace(/[^a-z0-9]/g,"").slice(0,8)||"img";
+    uploadOptions.push({blob:file,extension,mimeType:file.type});
+  }
+  let lastError=null;
+  for(let index=0;index<uploadOptions.length;index++){
+    const candidate=uploadOptions[index];
+    if(candidate.blob.size>5*1024*1024){
+      lastError=new Error("حجم الصورة بعد تجهيزها يتجاوز 5 ميجابايت.");
+      continue;
+    }
+    const path=`${member.id}/${crypto.randomUUID()}.${candidate.extension}`;
+    const uploadPromise=db.storage.from("book-covers").upload(path,candidate.blob,{
+      cacheControl:"3600",
+      contentType:candidate.mimeType,
+      upsert:false
+    });
+    let timer;
+    try{
+      const {error}=await Promise.race([
+        uploadPromise,
+        new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error("انتهت مهلة رفع الغلاف إلى Supabase Storage.")),20000);})
+      ]);
+      if(error)throw error;
+      return db.storage.from("book-covers").getPublicUrl(path).data.publicUrl;
+    }catch(error){
+      lastError=error;
+      const message=String(error?.message||error||"");
+      const isFormatError=/mime|content.type|unsupported media|format/i.test(message);
+      if(index+1>=uploadOptions.length||!isFormatError)break;
+    }finally{
+      clearTimeout(timer);
+    }
+  }
+  throw new Error(getAgentCoverStorageError(lastError));
+}
+const agentCoverFile=$("ai-agent").querySelector(".agent-book-cover-file");
+agentCoverFile.addEventListener("change",async()=>{
+  const file=agentCoverFile.files?.[0];
+  if(!file)return;
+  const section=$("ai-agent");
+  const fileStatus=section.querySelector(".agent-book-cover-status");
+  const preview=section.querySelector(".agent-book-cover-preview");
+  agentCoverFile.disabled=true;
+  status(fileStatus,"جارٍ تجهيز الغلاف ورفعه إلى مخزن book-covers…");
+  try{
+    const coverUrl=await uploadAgentBookCover(file);
+    section.querySelector(".agent-book-cover-url").value=coverUrl;
+    preview.src=coverUrl;
+    preview.hidden=false;
+    preview.onerror=()=>status(fileStatus,"تم رفع الصورة لكن تعذر عرض رابطها؛ تأكد من جعل مخزن book-covers عامًا أو أدخل رابطًا عامًا صالحًا.","err");
+    preview.onload=()=>status(fileStatus,"تم رفع الغلاف بنجاح؛ سيُرفق بالكتاب عند التأكيد.","ok");
+    status(fileStatus,"تم رفع الغلاف بنجاح؛ سيُرفق بالكتاب عند التأكيد.","ok");
+  }catch(error){
+    status(fileStatus,`${error.message||error} يمكنك إدخال رابط الغلاف يدويًا.`,"err");
+    console.error("AI assistant book cover upload failed:",error);
+  }finally{
+    agentCoverFile.disabled=false;
+    agentCoverFile.value="";
+  }
+});
+const agentCoverUrlInput=$("ai-agent").querySelector(".agent-book-cover-url");
+agentCoverUrlInput.addEventListener("input",()=>{
+  const section=$("ai-agent");
+  const preview=section.querySelector(".agent-book-cover-preview");
+  const coverUrl=getSafeBookCoverUrl(agentCoverUrlInput.value);
+  preview.hidden=!coverUrl;
+  if(coverUrl){
+    preview.src=coverUrl;
+    preview.onerror=()=>{
+      preview.hidden=true;
+      status(section.querySelector(".agent-book-cover-status"),"تعذر عرض الصورة؛ تحقق من الرابط وصلاحية الوصول العام.","err");
+    };
+  }else{
+    preview.removeAttribute("src");
+    preview.onerror=null;
+  }
+});
 function showAgentActionPreview(action){
   if(action?.type==="add_books"){
     const books=Array.isArray(action.books)?action.books.flatMap(book=>{
@@ -5868,44 +6058,230 @@ function isBookAdditionQuestion(question){
 }
 function getMultipleBookTitles(question){
   if(!isBookAdditionQuestion(question))return null;
-  const marker=/(?:الكتب|كتب|كتابين|كتابان|عدة كتب|مجموعة كتب)/u.exec(question);
+  const marker=/(?:عدة كتب|مجموعة كتب|الكتب|كتابين|كتابان|كتب)/u.exec(question);
   let list;
   if(marker){
     const rest=question.slice(marker.index+marker[0].length);
     const colonIndex=rest.search(/[:：]/u);
     list=colonIndex>=0
       ?rest.slice(colonIndex+1)
-      :rest.replace(/^\s*(?:التالية|الآتية|المطلوبة|الجديدة)?\s*/u,"");
+      :rest.replace(/^\s*(?:التالية|الآتية|المطلوبة|الجديدة|وهي|وهم)?\s*/u,"");
   }else{
     const singleMarker=/(?:ال)?كتاب(?:ًا|ا)?\s+/u.exec(question);
-    if(!singleMarker||!/(?:^|\s)و(?:ال)?كتاب\s+/u.test(question.slice(singleMarker.index+singleMarker[0].length)))return null;
+    if(!singleMarker)return null;
     list=question.slice(singleMarker.index+singleMarker[0].length)
       .replace(/\s+و(?:ال)?كتاب\s+/gu,", ");
   }
-  list=list.replace(/\s+(?:(?:إلى|الى)\s+)?(?:المكتبة|قائمة القراءة).*$/u,"");
+  list=list.replace(/\s+(?:(?:إلى|الى)\s+)?(?:المكتبة|قائمة القراءة|مكتبة النادي).*$/u,"");
   list=list.replace(/\s+و(?:ال)?كتاب\s+/gu,", ");
-  const titles=list.split(/(?:\r?\n|[،,;؛|]|\s+و(?:\s+كتاب)?\s+)/u)
+  const titles=list.split(/(?:\r?\n|[،,;؛|]|\s+(?=\d+\s*[.)\-:])|\s+و(?:\s+كتاب)?\s+)/u)
     .map(title=>title
       .replace(/^\s*(?:\d+[.)\-:]|[-*•])\s*/u,"")
       .replace(/^\s*(?:ال)?كتاب(?:ين|ان)?\s+/u,"")
       .replace(/^[\s"'«「([{]+|[\s"'»」)\]}،,.;:!?؟]+$/gu,"")
       .trim())
     .filter(title=>title.length>1&&title.length<=200);
-  return titles.length>1?titles:null;
+  return titles.length?titles:null;
 }
 function isBookDiscussionQuestion(question){
   return /نقاش|مناقشة|جلسة|تحضير|أسئلة|اسئلة|محاور|discussion|session|prepare/iu.test(question);
 }
-async function askClubAssistant(question,history=[],bookCatalog=[]){
-  const {data,error}=await db.functions.invoke('club-agent',{
-    body:{question,history,book_catalog:bookCatalog}
-  });
-  if(error)throw error;
-  if(typeof data?.answer!=='string')throw new Error(data?.error||'استجابة غير مفهومة من المساعد.');
+function normalizeAssistantBookText(value){
+  return String(value||"").toLowerCase()
+    .replace(/[٠-٩]/g,digit=>String("٠١٢٣٤٥٦٧٨٩".indexOf(digit)))
+    .replace(/[\u064B-\u065F\u0670\u0640]/g,"")
+    .replace(/[أإآٱ]/g,"ا")
+    .replace(/ة/g,"ه")
+    .replace(/\s+/g," ").trim();
+}
+async function askClubAssistant(question,history=[],bookCatalog=[],bookMetadata={},accessToken){
+  if(!accessToken)throw new Error("انتهت جلسة الدخول قبل الاتصال بالمساعد.");
+  const controller=new AbortController();
+  const timeout=setTimeout(()=>controller.abort(),25000);
+  let response;
+  try{
+    response=await fetch(`${SUPABASE_URL}/functions/v1/club-agent`,{
+      method:"POST",
+      headers:{
+        "Content-Type":"application/json",
+        "apikey":SUPABASE_KEY,
+        "Authorization":`Bearer ${accessToken}`
+      },
+      body:JSON.stringify({question,history,book_catalog:bookCatalog,book_metadata:bookMetadata}),
+      signal:controller.signal
+    });
+  }catch(error){
+    clearTimeout(timeout);
+    if(controller.signal.aborted)throw new Error("انتهت مهلة الاتصال بالمساعد بعد 25 ثانية؛ جرى الانتقال إلى المساعدة المحلية.");
+    throw new Error(`تعذر الاتصال بدالة المساعد: ${error.message||error}`);
+  }
+  let data;
+  try{
+    data=await response.json();
+  }catch(error){
+    clearTimeout(timeout);
+    if(controller.signal.aborted)throw new Error("انتهت مهلة قراءة رد المساعد بعد 25 ثانية؛ جرى الانتقال إلى المساعدة المحلية.");
+    throw new Error(`أعادت دالة المساعد استجابة غير مفهومة (HTTP ${response.status}).`);
+  }finally{
+    clearTimeout(timeout);
+  }
+  if(!response.ok){
+    throw new Error(data?.error||data?.message||`رفضت دالة المساعد الطلب (HTTP ${response.status}).`);
+  }
+  if(typeof data?.answer!=="string")throw new Error(data?.error||"لم تُرجع دالة المساعد إجابة صالحة.");
   return {
     answer:data.answer,
     fallback:data.fallback===true,
     suggestedAction:data.suggested_action||null
+  };
+}
+function getLocalBookDuplicate(title,author=""){
+  const normalizedTitle=normalizeAssistantBookText(title);
+  const sameTitle=allBooks.filter(book=>normalizeAssistantBookText(book.title)===normalizedTitle);
+  if(!sameTitle.length)return null;
+  const normalizedAuthor=normalizeAssistantBookText(author);
+  if(normalizedAuthor){
+    const sameAuthor=sameTitle.find(book=>normalizeAssistantBookText(book.author)===normalizedAuthor);
+    if(sameAuthor)return sameAuthor;
+    if(sameTitle.every(book=>normalizeAssistantBookText(book.author)!==normalizedAuthor))return null;
+  }
+  return sameTitle[0];
+}
+function getLocalBookAddition(title,metadata={}){
+  const category=metadata.category||"أخرى";
+  return {
+    title:String(title||"").trim().slice(0,200),
+    author:metadata.author||null,
+    category,
+    pages:Number.isInteger(metadata.pages)&&metadata.pages>0?metadata.pages:null,
+    cover_url:metadata.cover_url||null,
+    notes:metadata.notes||null
+  };
+}
+function sanitizeAssistantBook(book,metadata={}){
+  const proposal=getLocalBookAddition(
+    typeof book?.title==="string"?book.title:metadata.title,
+    metadata
+  );
+  const categories=["رواية","طب","هندسة","فلسفة","تاريخ","علم نفس","علوم","تطوير ذات / تنمية بشرية","أخرى"];
+  if(!metadata.author&&typeof book?.author==="string")proposal.author=book.author.trim().slice(0,160)||null;
+  if(!metadata.category&&categories.includes(book?.category))proposal.category=book.category;
+  if(!metadata.pages&&Number.isInteger(book?.pages)&&book.pages>0&&book.pages<=100000)proposal.pages=book.pages;
+  if(!metadata.cover_url&&typeof book?.cover_url==="string")proposal.cover_url=getSafeBookCoverUrl(book.cover_url);
+  if(!metadata.notes&&typeof book?.notes==="string")proposal.notes=book.notes.trim().slice(0,4000)||null;
+  return proposal;
+}
+function isAssistantLibraryDataQuestion(question){
+  const mentionsLibrary=/(?:مكتبه|مكتبة|كتب|كتاب|قراءة|صفحات|library|books?|reading|pages?)/iu.test(question);
+  return mentionsLibrary&&/(?:عدد|كم|إحصائ|احصائ|تقدم|وصلت|صفحات|تفاصيل|معلومات|مؤلف|كاتب|تصنيف|وصف|ملخص|اعرض|قائمة|ما الكتب|اسماء الكتب|statistics|how many|progress|details|about|list books|what books)/iu.test(question);
+}
+function answerAssistantLibraryQuery(question){
+  if(!allBooks.length)return /مكتبة|كتب|كتاب/u.test(question)
+    ?"المكتبة فارغة حاليًا أو لم تُحمّل بعد. حدّث المكتبة أو أضيفوا كتابًا أولًا."
+    :null;
+  const q=normalizeAssistantBookText(question);
+  if(/(?:اعرض|قائمة|ما الكتب|اسماء الكتب|أسماء الكتب|list books|what books)/iu.test(question)){
+    return `كتب المكتبة (${allBooks.length}):\n${allBooks.map(book=>
+      `• ${book.title||"عنوان غير محدد"} — ${book.author||"مؤلف غير محدد"} · ${book.category||"تصنيف غير محدد"} · ${book.status||"حالة غير محددة"}`
+    ).join("\n")}`;
+  }
+  const statsQuestion=/(?:احصائ|إحصائ|عدد|كم|ملخص المكتبه|ملخص المكتبة|statistics|how many|count)/iu.test(question);
+  if(statsQuestion&&/(?:مكتبه|مكتبة|كتب|كتاب|library|books?)/iu.test(question)){
+    const reading=allBooks.filter(book=>book.status==="قيد القراءة");
+    const completed=allBooks.filter(book=>["تمت قراءته","مقروء","مكتمل","مكتملة"].includes(book.status));
+    const wishlist=allBooks.filter(book=>book.status==="على قائمة القراءة");
+    const readingSummary=reading.map(book=>{
+      const percent=bookProgressById.get(String(book.id));
+      const ownPages=bookPagesReadByCurrentMember.get(String(book.id));
+      return `• ${book.title}: ${percent===undefined?"المؤشر الجماعي غير متاح":`${Math.round(percent)}% من حد النادي`}${ownPages===undefined?"":`, تقدمك الشخصي ${ownPages}${Number(book.pages)>0?`/${Number(book.pages)}`:""} صفحة`}`;
+    });
+    return `إحصائيات المكتبة: ${allBooks.length} كتابًا إجمالًا؛ ${reading.length} قيد القراءة، ${wishlist.length} على قائمة القراءة، و${completed.length} تمت قراءته.`
+      +(reading.length?`\nالكتب الجارية:\n${readingSummary.join("\n")}`:"");
+  }
+  const normalizedQuestion=normalizeAssistantBookText(question);
+  const hasDirectTitle=allBooks.some(book=>{
+    const title=normalizeAssistantBookText(book.title);
+    return title.length>2&&normalizedQuestion.includes(title);
+  });
+  if(!hasDirectTitle&&/(?:تقدم|مؤشر|قراءة|صفحات|progress|reading)/iu.test(question)){
+    const reading=allBooks.filter(item=>item.status==="قيد القراءة");
+    if(!reading.length)return "لا توجد كتب قيد القراءة حاليًا.";
+    return `حالة الكتب قيد القراءة:\n${reading.map(item=>{
+      const percent=bookProgressById.get(String(item.id));
+      const ownPages=bookPagesReadByCurrentMember.get(String(item.id));
+      const totalPages=Number(item.pages);
+      return `• ${item.title}: ${percent===undefined?"المؤشر الجماعي غير متاح":`${Math.round(percent)}% من حد النادي`}${ownPages===undefined?"":`؛ تقدمك ${ownPages}${totalPages>0?` من ${totalPages}`:""} صفحة`}`;
+    }).join("\n")}`;
+  }
+  const matchingBooks=allBooks.map(book=>{
+    const fields=[book.title,book.author,book.category,book.notes,book.description,book.synopsis]
+      .filter(value=>typeof value==="string"&&value.trim());
+    const normalizedFields=fields.map(normalizeAssistantBookText);
+    const title=normalizeAssistantBookText(book.title);
+    const directMatch=title.length>2&&q.includes(title);
+    const terms=q.split(/[^\p{L}\p{N}]+/u).filter(term=>term.length>2);
+    const score=normalizedFields.reduce((total,field)=>total+terms.filter(term=>field.includes(term)).length,0);
+    return {book,score:directMatch?score+100:score,directMatch};
+  }).filter(item=>item.score>0).sort((a,b)=>b.score-a.score);
+  if(!matchingBooks.length)return null;
+  const book=matchingBooks[0].book;
+  if(matchingBooks.length>1&&matchingBooks[0].score===matchingBooks[1].score&&!matchingBooks[0].directMatch){
+    return "وجدت أكثر من كتاب مطابق في المكتبة. اذكر عنوان الكتاب أو مؤلفه لتحديد المقصود.";
+  }
+  const pages=Number(book.pages);
+  const pageCount=Number.isInteger(pages)&&pages>0?`${pages} صفحة`:"عدد الصفحات غير مسجل";
+  const memberPages=bookPagesReadByCurrentMember.get(String(book.id));
+  const progress=bookProgressById.get(String(book.id));
+  const details=[
+    `الكتاب: ${book.title||"عنوان غير محدد"}`,
+    `المؤلف: ${book.author||"غير محدد"}`,
+    `التصنيف: ${book.category||"غير محدد"}`,
+    `عدد الصفحات: ${pageCount}`,
+    `الحالة: ${book.status||"غير محددة"}`,
+    `الوصف: ${book.notes||book.description||book.synopsis||"لا يوجد وصف مسجل"}`,
+    `الغلاف: ${book.cover_url?"متاح":"غير مضاف"}`
+  ];
+  if(book.status==="قيد القراءة"){
+    details.push(`تقدمك الشخصي: ${memberPages===undefined?"غير متاح حاليًا":`${Math.min(memberPages,pages||memberPages)} صفحة${pages>0?` من ${pages} (${Math.round(Math.min(memberPages/pages,1)*100)}%)`:""}`}`);
+    details.push(`المؤشر الجماعي: ${progress===undefined?"غير متاح حاليًا":`${Math.round(progress)}% من حد النادي البالغ 75%`}`);
+  }
+  return details.join("\n");
+}
+function getLocalAssistantFallback(question,requestedBookTitles,metadata,error){
+  if(requestedBookTitles){
+    const proposals=[];
+    const outcomes=[];
+    const seen=new Set();
+    requestedBookTitles.forEach((title,index)=>{
+      const perBookMetadata=index===0?metadata:{};
+      const duplicate=getLocalBookDuplicate(title,perBookMetadata.author);
+      if(duplicate){
+        outcomes.push(`• ${title}: تم التجاوز؛ الكتاب موجود بالفعل${duplicate.author?` للمؤلف ${duplicate.author}`:""}.`);
+        return;
+      }
+      const normalized=normalizeAssistantBookText(title);
+      if(seen.has(normalized)){
+        outcomes.push(`• ${title}: تم التجاوز؛ العنوان مكرر في الطلب نفسه.`);
+        return;
+      }
+      seen.add(normalized);
+      proposals.push(getLocalBookAddition(title,perBookMetadata));
+      outcomes.push(`• ${title}: جاهز للمراجعة والإضافة${index===0&&Object.keys(perBookMetadata).length?" مع البيانات الاختيارية المدخلة":" بالعنوان فقط؛ أكمل البيانات من خيارات المساعد عند الحاجة"}.`);
+    });
+    return {
+      answer:`تعذر استخدام البحث الخارجي، لذلك أعددت اقتراحًا محليًا آمنًا دون اختلاق بيانات.${error?` سبب التعذر: ${error}`:""}\n${outcomes.join("\n")}`,
+      fallback:true,
+      suggestedAction:proposals.length
+        ?{type:"add_books",books:proposals}
+        :null
+    };
+  }
+  const localAnswer=answerAssistantLibraryQuery(question);
+  if(localAnswer)return {answer:localAnswer,fallback:true,suggestedAction:null};
+  return {
+    answer:`تعذر إكمال الطلب من دالة المساعد. ${error||"السبب غير معروف."} يمكنك المحاولة مجددًا أو استخدام البحث في المكتبة.`,
+    fallback:true,
+    suggestedAction:null
   };
 }
 $('agentForm').addEventListener('submit',async event=>{
@@ -5953,8 +6329,11 @@ $('agentForm').addEventListener('submit',async event=>{
   typing.append(typingLabel,typingDots);
   $('agentMessages').appendChild(typing);
   $('agentMessages').scrollTop=$('agentMessages').scrollHeight;
+  let requestedBookTitles=null;
+  let metadata={};
   try{
-    const requestedBookTitles=getMultipleBookTitles(question);
+    requestedBookTitles=getMultipleBookTitles(question);
+    metadata=getAgentBookMetadata();
     if(requestedBookTitles?.length>10){
       throw new Error("يمكن معالجة 10 كتب كحد أقصى في الطلب الواحد؛ قسّم القائمة إلى طلبات أصغر.");
     }
@@ -5999,28 +6378,61 @@ $('agentForm').addEventListener('submit',async event=>{
         pages:Number.isInteger(Number(book.pages))&&Number(book.pages)>0?Number(book.pages):null,
         notes:String(book.notes||book.description||book.synopsis||"").slice(0,1000),
         metadata:[book.publisher,book.isbn,book.language,book.edition,book.series]
-          .filter(value=>typeof value==="string"&&value.trim()).join(" · ").slice(0,500)
+          .filter(value=>typeof value==="string"&&value.trim()).join(" · ").slice(0,500),
+        reading_percent:bookProgressById.has(String(book.id))
+          ?Math.round(bookProgressById.get(String(book.id)))
+          :null,
+        member_pages_read:bookPagesReadByCurrentMember.has(String(book.id))
+          ?bookPagesReadByCurrentMember.get(String(book.id))
+          :null
       }))
       :[];
+    const localDataAnswer=isAssistantLibraryDataQuestion(question)
+      ?answerAssistantLibraryQuery(question)
+      :null;
     let result;
     if(requestedBookTitles){
       const outcomes=[];
       const proposedBooks=[];
       let anyFallback=false;
-      for(const title of requestedBookTitles){
+      const seenTitles=new Set();
+      for(const [index,title] of requestedBookTitles.entries()){
+        const perBookMetadata=index===0?metadata:{};
+        const normalizedTitle=normalizeAssistantBookText(title);
+        const duplicate=getLocalBookDuplicate(title,perBookMetadata.author);
+        if(duplicate){
+          outcomes.push(`• ${title}: تم التجاوز؛ الكتاب موجود بالفعل${duplicate.author?` للمؤلف ${duplicate.author}`:""}.`);
+          continue;
+        }
+        if(seenTitles.has(normalizedTitle)){
+          outcomes.push(`• ${title}: تم التجاوز؛ العنوان مكرر في الطلب نفسه.`);
+          continue;
+        }
+        seenTitles.add(normalizedTitle);
+        status($('agentStatus'),`جارٍ البحث عن الكتاب ${index+1} من ${requestedBookTitles.length}: ${title}…`);
         try{
-          const item=await askClubAssistant(`أضف كتاب «${title}» إلى المكتبة`,agentHistory.slice(-8,-1),bookCatalog);
+          const item=await askClubAssistant(
+            `أضف كتاب «${title}» إلى المكتبة`,
+            agentHistory.slice(-8,-1),
+            bookCatalog,
+            perBookMetadata,
+            session.access_token
+          );
           anyFallback=anyFallback||item.fallback;
-          if(item.suggestedAction?.type==="add_book"&&item.suggestedAction.book){
-            proposedBooks.push(item.suggestedAction.book);
+          const book=item.suggestedAction?.book;
+          if(item.suggestedAction?.type==="add_book"&&book&&typeof book.title==="string"){
+            proposedBooks.push(sanitizeAssistantBook(book,perBookMetadata));
             outcomes.push(`• ${title}: جاهز للمراجعة، ولم يُضف بعد. ${item.answer}`);
+          }else if(/موجود بالفعل|تمت إضافته|لن أقترح إضافة نسخة مكررة/u.test(item.answer)){
+            outcomes.push(`• ${title}: تم التجاوز؛ ${item.answer}`);
           }else{
-            outcomes.push(`• ${title}: ${item.answer}`);
+            outcomes.push(`• ${title}: تعذّر إعداد اقتراح من خدمة البحث. ${item.answer}`);
           }
         }catch(error){
           anyFallback=true;
           console.error(`3/4 agent book lookup failed for "${title}":`,error);
-          outcomes.push(`• ${title}: تعذّر البحث: ${error.message||"راجع إعدادات Supabase وحاول مجددًا."}`);
+          proposedBooks.push(getLocalBookAddition(title,perBookMetadata));
+          outcomes.push(`• ${title}: البحث الخارجي غير متاح؛ أعددت العنوان والبيانات المدخلة محليًا للمراجعة. السبب: ${error.message||"خطأ غير معروف"}`);
         }
       }
       result={
@@ -6028,8 +6440,14 @@ $('agentForm').addEventListener('submit',async event=>{
         fallback:anyFallback,
         suggestedAction:proposedBooks.length?{type:"add_books",books:proposedBooks}:null
       };
+    }else if(localDataAnswer){
+      result={
+        answer:localDataAnswer,
+        fallback:false,
+        suggestedAction:null
+      };
     }else{
-      result=await askClubAssistant(requestQuestion,agentHistory.slice(-8,-1),bookCatalog);
+      result=await askClubAssistant(requestQuestion,agentHistory.slice(-8,-1),bookCatalog,{},session.access_token);
     }
     typing.remove();
     appendAgentMessage('assistant',result.answer,{
@@ -6038,15 +6456,32 @@ $('agentForm').addEventListener('submit',async event=>{
     });
     showAgentActionPreview(result.suggestedAction);
     agentHistory.push({role:'assistant',content:result.answer});
+    const proposals=result.suggestedAction?.type==="add_book"?1
+      :result.suggestedAction?.type==="add_books"&&Array.isArray(result.suggestedAction.books)?result.suggestedAction.books.length
+      :0;
     status(
       $('agentStatus'),
-      result.fallback?'تم الرد بإجابة احتياطية؛ مفتاح الذكاء الاصطناعي غير مضبوط.':'تم الرد.',
-      result.fallback?'err':'ok'
+      proposals
+        ?`تم تجهيز ${proposals} كتاب للمراجعة؛ لم تُحفظ الكتب قبل التأكيد.${result.fallback?" (استُخدم مسار احتياطي محلي لبعض البيانات.)":""}`
+        :result.fallback?"تم الرد بمساعدة محلية من بيانات المكتبة."
+        :"تم الرد.",
+      result.fallback?"err":"ok"
     );
   }catch(error){
     typing.remove();
     console.error('3/4 agent error:',error);
-    status($('agentStatus'),'المساعد مش جاهز أو حصل خطأ: '+(error.message||'راجع إعدادات Supabase.'),'err');
+    const result=requestedBookTitles?.length>10
+      ?{answer:"يمكن معالجة 10 كتب كحد أقصى في الطلب الواحد. قسّم القائمة إلى طلبات أصغر.",fallback:true,suggestedAction:null}
+      :getLocalAssistantFallback(question,requestedBookTitles,metadata,error.message||String(error));
+    appendAgentMessage('assistant',result.answer);
+    showAgentActionPreview(result.suggestedAction);
+    status(
+      $('agentStatus'),
+      result.suggestedAction
+        ?`خدمة المساعد غير متاحة؛ جُهّز ${result.suggestedAction.books.length} كتاب محليًا للمراجعة.`
+        :"تم تشغيل المساعدة المحلية مع توضيح سبب تعذر الخدمة.",
+      "err"
+    );
   }finally{
     $('agentSend').disabled=false;
     $('agentMessages').setAttribute('aria-busy','false');
@@ -6065,7 +6500,8 @@ $('confirmAgentAction').addEventListener('click',async()=>{
     if(proposal.type==="add_books"){
       const failedBooks=[];
       const outcomes=[];
-      for(const book of proposal.books){
+      for(const [index,book] of proposal.books.entries()){
+        setAgentActionStatus(`جارٍ إضافة الكتاب ${index+1} من ${proposal.books.length}: ${book.title}…`);
         try{
           await insertBookForCurrentMember({
             title:book.title,
@@ -6079,8 +6515,13 @@ $('confirmAgentAction').addEventListener('click',async()=>{
           outcomes.push(`✓ ${book.title}: تمت الإضافة.`);
           executed=true;
         }catch(error){
-          failedBooks.push(book);
-          outcomes.push(`✗ ${book.title}: ${error.message||"تعذر حفظ الكتاب."}`);
+          const reason=error.message||"تعذر حفظ الكتاب.";
+          if(/تم تجاوز الإضافة المكررة|موجود بالفعل/u.test(reason)){
+            outcomes.push(`↷ ${book.title}: تم التجاوز؛ ${reason}`);
+          }else{
+            failedBooks.push(book);
+            outcomes.push(`✗ ${book.title}: ${reason}`);
+          }
         }
       }
       if(executed){

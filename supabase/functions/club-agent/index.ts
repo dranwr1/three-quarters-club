@@ -265,6 +265,12 @@ function isBookAdditionRequest(question: string): boolean {
     !/(?:لا|ما|مش)\s*(?:عايز|أريد|اريد|محتاج).{0,20}(?:إضافة|اضافة|أضيف|اضيف|أضف|اضف)|(?:لا|ما)\s*(?:تضف|تضيف|تضيفوا|أضف|اضف|تسجل|تسجّل|تدرج)/u.test(question);
 }
 
+function isBookCoverLookupRequest(question: string): boolean {
+  return /غلاف|صورة|صور|cover|image/iu.test(question) &&
+    /ابحث|أبحث|بحث|دور|أضف|اضف|أضيف|اضيف|ضيف|إضافة|اضافة|اعثر|هات|find|search|add|attach/iu
+      .test(question);
+}
+
 type BookMutationKind = "update_book" | "delete_book";
 type CatalogBook = {
   id: string;
@@ -678,6 +684,7 @@ async function searchGoogleBooksOnce(
   bookQuery: string,
   requestedTitle: string,
   requestedAuthor: string | null,
+  requireCover: boolean,
 ): Promise<ExternalBookMetadata[]> {
   const url = `https://www.googleapis.com/books/v1/volumes?q=${encodeURIComponent(bookQuery)}&maxResults=10`;
   const controller = new AbortController();
@@ -721,12 +728,14 @@ async function searchGoogleBooksOnce(
           !Array.isArray(info.imageLinks)
         ? info.imageLinks as JsonRecord
         : {};
+      const coverUrl = getHighQualityGoogleBookCover(imageLinks.thumbnail);
+      if (requireCover && !coverUrl) return [];
       return [{
         title,
         author,
         pages: pageCount,
         category: mapGoogleBookCategory(info.categories),
-        cover_url: getHighQualityGoogleBookCover(imageLinks.thumbnail),
+        cover_url: coverUrl,
         notes: typeof info.description === "string" ? info.description.trim().slice(0, 4000) || null : null,
       }];
     }).sort((left, right) =>
@@ -745,7 +754,7 @@ async function searchGoogleBooksOnce(
   }
 }
 
-async function searchGoogleBooks(bookQuery: string, requestedAuthor: string | null) {
+async function searchGoogleBooks(bookQuery: string, requestedAuthor: string | null, requireCover = false) {
   const cleanTitle = cleanBookQuery(bookQuery);
   if (!cleanTitle) return null;
   const queries = [
@@ -754,7 +763,7 @@ async function searchGoogleBooks(bookQuery: string, requestedAuthor: string | nu
     cleanTitle,
   ].filter(Boolean);
   for (const query of queries) {
-    const matches = await searchGoogleBooksOnce(query, cleanTitle, requestedAuthor);
+    const matches = await searchGoogleBooksOnce(query, cleanTitle, requestedAuthor, requireCover);
     if (matches.length) return matches[0];
   }
   return null;
@@ -1273,6 +1282,48 @@ Deno.serve(async (req) => {
           .map(item => `${item.role === "assistant" ? "المساعد" : "العضو"}: ${item.content.slice(0, 2000)}`)
           .join("\n")
         : "";
+      if (isBookCoverLookupRequest(question)) {
+        const catalog = getBookCatalog(body.book_catalog);
+        const normalizedQuestion = normalizeBookText(question);
+        const titleMatches = catalog.filter(book =>
+          normalizedQuestion.includes(normalizeBookText(book.title))
+        );
+        const authorMatches = titleMatches.filter(book =>
+          book.author && normalizedQuestion.includes(normalizeBookText(book.author))
+        );
+        const book = authorMatches.length === 1
+          ? authorMatches[0]
+          : titleMatches.length === 1
+          ? titleMatches[0]
+          : null;
+        if (!book) {
+          return json({
+            answer: titleMatches.length > 1
+              ? "وجدت أكثر من كتاب بهذا العنوان. اذكر المؤلف لتمييز النسخة التي تريد غلافها."
+              : "اذكر عنوان كتاب موجود في المكتبة لأبحث عن رابط غلاف مطابق. يمكنك أيضًا إدخال رابط الغلاف أو رفع صورة من خيارات المساعد.",
+            fallback: true,
+            suggested_action: null,
+          });
+        }
+        const foundBook = await searchGoogleBooks(book.title, book.author, true);
+        if (!foundBook?.cover_url) {
+          return json({
+            answer: `لم أعثر على رابط صورة غلاف موثوق يطابق «${book.title}»${book.author ? ` لمؤلفه ${book.author}` : ""}. يمكنك إدخال الرابط مباشرة أو رفع صورة من خيارات المساعد؛ غالبًا يكون ذلك أسرع.`,
+            fallback: true,
+            suggested_action: null,
+          });
+        }
+        return json({
+          answer: `عُثر على رابط غلاف مطابق لـ«${book.title}»${book.author ? ` — ${book.author}` : ""}. راجعه قبل التأكيد؛ لن يُحفظ إلا بعد موافقتك.`,
+          fallback: false,
+          suggested_action: {
+            type: "update_book",
+            book_id: book.id,
+            book_title: book.title,
+            changes: { cover_url: foundBook.cover_url },
+          },
+        });
+      }
       if (isBookAdditionRequest(question)) {
         const catalog = getBookCatalog(body.book_catalog);
         const bookQuery = getExplicitBookQuery(cleanBookQuery(question), question);

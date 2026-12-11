@@ -735,16 +735,7 @@ button{border-radius:14px}
 </form>
 <div id="loginStatus" class="status" role="status"></div>
 <hr>
-<div class="head"><h2>✨ انضم إلى النادي</h2></div>
-<p class="meta">أنشئ حسابك الجديد وابدأ رحلتك الثقافية معنا.</p>
-<form id="signupForm">
-<input id="signupName" placeholder="الاسم بالكامل" autocomplete="name" required>
-<input id="signupUsername" placeholder="اسم المستخدم (بالإنجليزية)" minlength="3" maxlength="20" required>
-<input id="signupEmail" type="email" placeholder="البريد الإلكتروني" autocomplete="email" required>
-<input id="signupPassword" type="password" placeholder="كلمة المرور (8 أحرف على الأقل)" minlength="8" autocomplete="new-password" required>
-<div class="actions"><button id="signupBtn" type="submit">إنشاء حساب جديد</button></div>
-</form>
-<div id="signupStatus" class="status" role="status"></div>
+<p class="meta">الحسابات تُنشأ بدعوة من إدارة النادي فقط.</p>
 </div>
 </section>
 
@@ -3523,24 +3514,12 @@ $("booksGrid").addEventListener("click",async event=>{
 });
 
 async function ensureBookCompletionReward(book,member){
-  const achievementKey=`finish_book_${book.id}_${member.id}`;
-  const {data:existing,error:lookupError}=await db.from("points")
-    .select("id")
-    .eq("achievement_key",achievementKey)
-    .limit(1);
-  if(lookupError)throw lookupError;
-  if(existing?.length)return false;
-
-  const {error}=await db.from("points").insert({
-    member_id:member.id,
-    achievement:"إتمام ربع الكتاب",
-    points:20,
-    achievement_key:achievementKey,
-    reference_id:book.id
+  const {data,error}=await db.rpc("award_book_completion",{
+    p_book_id:book.id,
+    p_member_id:member.id
   });
-  if(error?.code==="23505")return false;
   if(error)throw error;
-  return true;
+  return data===true;
 }
 
 async function loadReadingProgress(){
@@ -5163,13 +5142,12 @@ $("adminMembersList").addEventListener("click",async event=>{
         throw new Error("اختر صفة صحيحة من القائمة.");
       }
       status($("adminMembersStatus"),`جارٍ تحديث صفة ${memberName}…`);
-      const {data,error}=await db.from("members")
-        .update({role:selectedRole})
-        .eq("id",member.id)
-        .select("id,role")
-        .maybeSingle();
+      const {data:roleResult,error}=await db.rpc("admin_set_member_role",{
+        p_member_id:member.id,
+        p_role:selectedRole
+      });
       if(error)throw error;
-      if(!data)throw new Error("لم يُحدّث أي سجل. تحقق من صلاحيات RLS ومن وجود العضو.");
+      const data={id:member.id,role:roleResult?.role||selectedRole};
       member.role=data.role;
       renderClubData();
       renderCurrentMemberProfile();
@@ -5363,57 +5341,6 @@ $("awardForm").addEventListener("submit",async e=>{
       "لم تتم إضافة النقاط: "+err.message,
       "err"
     );
-    console.error(err);
-  }finally{
-    btn.disabled=false;
-  }
-});
-
-// =========================
-// REGISTRATION
-// =========================
-
-$("signupForm").addEventListener("submit",async e=>{
-  e.preventDefault();
-
-  const btn=$("signupBtn");
-  btn.disabled=true;
-
-  status($("signupStatus"),"جارٍ إنشاء الحساب…");
-
-  try{
-    const fullName=$("signupName").value.trim();
-    const username=$("signupUsername").value.trim().toLowerCase();
-    const email=$("signupEmail").value.trim();
-    const password=$("signupPassword").value;
-
-    if(!/^[a-z0-9_]{3,20}$/.test(username)){
-      throw new Error("اسم المستخدم يجب أن يكون 3-20 حرفًا إنجليزيًا أو رقمًا أو _");
-    }
-
-    const {data,error}=await db.auth.signUp({
-      email,
-      password,
-      options:{data:{full_name:fullName,username}}
-    });
-
-    if(error)throw error;
-
-    e.target.reset();
-
-    if(data.session){
-      status($("signupStatus"),"تم إنشاء الحساب بنجاح ✓","ok");
-      await showApp(data.session);
-    }else{
-      status(
-        $("signupStatus"),
-        "تم إنشاء الحساب! راجع بريدك الإلكتروني لتأكيد التسجيل قبل الدخول.",
-        "ok"
-      );
-    }
-
-  }catch(err){
-    status($("signupStatus"),"تعذر إنشاء الحساب: "+err.message,"err");
     console.error(err);
   }finally{
     btn.disabled=false;

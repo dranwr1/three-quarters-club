@@ -174,8 +174,8 @@ async function askModel(prompt: string, jsonMode = false): Promise<string | null
 
       if (!response && requestDeadline - Date.now() > 2_000) {
         const modelsResponse = await fetchWithTimeout(
-          `https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(geminiKey)}`,
-          {},
+          "https://generativelanguage.googleapis.com/v1beta/models",
+          { headers: { "x-goog-api-key": geminiKey } },
           "model discovery",
         );
         if (!modelsResponse) {
@@ -1263,6 +1263,13 @@ Deno.serve(async (req) => {
 
   try {
     const user = await getAuthenticatedUser(req);
+    const admin = getServiceClient();
+    const { data: callerMember, error: callerError } = await admin.from("members")
+      .select("id")
+      .eq("user_id", user.id)
+      .maybeSingle();
+    if (callerError) throw new RequestError("تعذر التحقق من عضوية الحساب.", 500);
+    if (!callerMember) throw new RequestError("هذه الميزة متاحة لأعضاء النادي المسجلين فقط.", 403);
     let rawBody: unknown;
     try {
       rawBody = await req.json();
@@ -1424,7 +1431,6 @@ ${history ? `سياق المحادثة:\n${history}\n` : ""}${catalog.length ? `
       });
     }
 
-    const admin = getServiceClient();
     if (mode === "generate_quiz") {
       return json(await generateQuiz(admin, user.id, body));
     }

@@ -114,6 +114,31 @@ button:disabled{opacity:.55;cursor:not-allowed}
  .developer-support-editor-row,.developer-support-contact-row{grid-template-columns:minmax(0,1fr)}
  .developer-support-active{min-height:38px}
 }
+.developer-support-admin-panel[hidden],.dev-fields[hidden]{display:none!important}
+.developer-support-links{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));gap:10px}
+.developer-support-link.dev-pill{display:flex;align-items:center;gap:12px;min-width:0;min-height:58px;padding:9px 14px;border:1px solid var(--line);border-radius:18px;background:var(--bg-card);color:var(--text-main);text-decoration:none;font-weight:600;transition:border-color .2s,background .2s,box-shadow .2s}
+a.developer-support-link.dev-pill:hover{border-color:var(--accent-color);background:color-mix(in srgb,var(--accent-glow) 55%,var(--bg-card));box-shadow:0 6px 18px var(--accent-glow);text-decoration:none}
+a.developer-support-link.dev-pill:focus-visible{outline:2px solid var(--accent-color);outline-offset:2px}
+.dev-pill-icon{flex:0 0 auto;display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--accent-glow);color:var(--accent-color)}
+.dev-pill-icon svg{width:21px;height:21px;display:block}
+.dev-pill-text{display:grid;gap:2px;min-width:0}
+.dev-pill-label{font-weight:800;font-size:14px;color:var(--text-main);overflow-wrap:anywhere}
+.dev-pill-handle{font-size:13px;font-weight:600;color:var(--text-muted);overflow-wrap:anywhere;word-break:break-word}
+.developer-support-editor-item{display:grid;gap:10px;min-width:0;padding:10px;border:1px solid var(--line);border-radius:14px;background:var(--bg-card)}
+.dev-item-summary{display:flex;align-items:center;flex-wrap:wrap;gap:10px;min-width:0}
+.dev-item-text{display:grid;gap:2px;flex:1 1 140px;min-width:0}
+.dev-item-text strong{overflow-wrap:anywhere}
+.dev-item-sub{font-size:13px;color:var(--text-muted);overflow-wrap:anywhere}
+.dev-item-actions{display:flex;gap:6px;flex:0 0 auto}
+.dev-item-actions button{min-height:38px;padding:6px 12px}
+.developer-support-editor-item .developer-support-editor-row{grid-template-columns:minmax(0,.9fr) minmax(0,1.5fr) minmax(0,1fr);padding:0;border:0;background:none}
+.developer-support-editor-item .developer-support-editor-row input,.developer-support-editor-item .developer-support-editor-row select{min-width:0;padding:8px}
+@media(max-width:700px){
+ .developer-support-links{grid-template-columns:minmax(0,1fr)}
+ .developer-support-editor-item .developer-support-editor-row{grid-template-columns:minmax(0,1fr)}
+ .dev-item-actions{width:100%}
+ .dev-item-actions button{flex:1}
+}
 .admin-member-list{display:grid;gap:10px}
 .admin-member-row{display:grid;gap:10px;padding:13px;border:1px solid var(--line);border-radius:14px;background:var(--bg-card)}
 .admin-member-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
@@ -987,7 +1012,7 @@ header .theme-toggle{
 </div>
 <p id="developerSupportLoadStatus" class="status developer-support-status" role="status" aria-live="polite"></p>
 <div id="developerSupportAdmin" class="admin-box developer-support-admin hidden">
-<button id="developerSupportAdminToggle" class="secondary developer-support-admin-toggle" type="button" aria-controls="developerSupportAdminPanel" aria-expanded="false">إدارة قسم المطورين والدعم</button>
+<button id="developerSupportAdminToggle" class="secondary developer-support-admin-toggle" type="button" aria-controls="developerSupportAdminPanel" aria-expanded="false">⚙️ إدارة المطورين والدعم</button>
 <div id="developerSupportAdminPanel" class="developer-support-admin-panel" hidden>
 <p class="small-note">تظهر هذه اللوحة لمدير النادي فقط. تحديث البيانات ينشرها مباشرة في بطاقة المطورين والدعم.</p>
 <form id="developerSupportAdminForm" class="developer-support-admin-form">
@@ -1565,6 +1590,7 @@ function renderCourt(){
 
 <div id="adminPointsBox" class="admin-box hidden">
 <h3>⚙️ لوحة المدير — إضافة نقاط</h3>
+<button id="openDeveloperSupportEditorButton" class="secondary" type="button">⚙️ إدارة المطورين والدعم</button>
 <p class="small-note">النقاط تُحسب من قاعدة البيانات، ولا يمكن للعضو منح نقاط لنفسه. كل إنجاز مرجعي يُسجّل مرة واحدة فقط.</p>
 
 <form id="awardForm">
@@ -2055,6 +2081,408 @@ function loadLegacyCourtData(){
   }
 }
 
+/* ===== المطورون ودعم تطوير الموقع ===== */
+const DEV_SUPPORT_KEY="threeQuartersDeveloperSupport.v1";
+const DEV_SUPPORT_DEFAULT={credit:"تم تطوير هذا الموقع من خلال فريق عمل دكتور أنور",contacts:[{label:"Instagram",url:"https://www.instagram.com/"}],methods:[]};
+const DEV_MAX_ITEMS=12;
+const devSvg=d=>'<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false">'+d+'</svg>';
+const DEV_ICONS={
+  instagram:devSvg('<rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r=".9" fill="currentColor" stroke="none"/>'),
+  whatsapp:devSvg('<path d="M3.5 20.5l1.3-4.4A8.5 8.5 0 1 1 8 19.3z"/><path d="M9 8.5c0 3.3 2.7 6 6 6l1.2-1.3-2-1-.9.8c-.9-.4-1.7-1.2-2.1-2.1l.8-.9-1-2z"/>'),
+  x:devSvg('<path d="M4 4l16 16M20 4L4 20"/>'),
+  telegram:devSvg('<path d="M21.5 3L2.5 10.5l6.5 2.5 2.5 7 3.2-4.7 4.5 3.2z"/><path d="M9 13l5-4"/>'),
+  github:devSvg('<path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"/>'),
+  email:devSvg('<rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3.5 7.5L12 13l8.5-5.5"/>'),
+  website:devSvg('<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/>'),
+  other:devSvg('<path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1"/>'),
+  wallet:devSvg('<path d="M3 7.5A2.5 2.5 0 0 1 5.5 5H18v3"/><path d="M3 7.5V17a2.5 2.5 0 0 0 2.5 2.5h13A1.5 1.5 0 0 0 20 18v-9a1 1 0 0 0-1-1H5.5A2.5 2.5 0 0 1 3 7.5z"/><circle cx="16.2" cy="13.5" r="1" fill="currentColor" stroke="none"/>')
+};
+const DEV_PLATFORMS={instagram:"Instagram",whatsapp:"WhatsApp",x:"X / Twitter",telegram:"Telegram",github:"GitHub",email:"البريد الإلكتروني",website:"الموقع",other:"رابط"};
+const DEV_SOCIAL={
+  instagram:{hosts:["instagram.com","instagr.am"],base:"https://instagram.com/",re:/^[A-Za-z0-9._]{1,30}$/},
+  x:{hosts:["x.com","twitter.com"],base:"https://x.com/",re:/^[A-Za-z0-9_]{1,15}$/},
+  telegram:{hosts:["t.me","telegram.me"],base:"https://t.me/",re:/^[A-Za-z0-9_]{4,32}$/},
+  github:{hosts:["github.com"],base:"https://github.com/",re:/^[A-Za-z0-9-]{1,39}$/}
+};
+
+function devClean(v,max){return String(v==null?"":v).replace(/\s+/g," ").trim().slice(0,max);}
+
+function devSafeUrl(v){
+  v=String(v||"").trim();
+  if(!v)return "";
+  if(!/^[a-z][a-z0-9+.-]*:/i.test(v)){
+    if(!/^[^\s\/@]+\.[^\s\/]{2,}/.test(v))return "";
+    v="https://"+v;
+  }
+  try{
+    const u=new URL(v);
+    return (u.protocol==="https:"||u.protocol==="http:")?u.href:"";
+  }catch(e){return "";}
+}
+
+const DEV_EMAIL_RE=/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+
+function devHost(url){
+  try{return new URL(url).hostname.replace(/^(www\.|m\.)/,"").toLowerCase();}catch(e){return "";}
+}
+
+function detectDevPlatform(value){
+  const v=String(value||"").trim();
+  if(DEV_EMAIL_RE.test(v)||/^mailto:/i.test(v))return "email";
+  const url=devSafeUrl(v);
+  if(url){
+    const h=devHost(url);
+    for(const k of Object.keys(DEV_SOCIAL))if(DEV_SOCIAL[k].hosts.includes(h))return k;
+    if(h==="wa.me"||h.endsWith("whatsapp.com"))return "whatsapp";
+    return "website";
+  }
+  if(/^@[A-Za-z0-9._]{1,30}$/.test(v))return "instagram";
+  return "other";
+}
+
+/* يرجع اسم المستخدم، أو "" لو الرابط للمنصة نفسها بدون مستخدم، أو null لو مش اسم مستخدم */
+function devUsername(value,hosts){
+  const v=String(value).trim();
+  const isUrl=/^(https?:\/\/|www\.)/i.test(v)||hosts.some(h=>v.toLowerCase().startsWith(h+"/")||v.toLowerCase()===h);
+  if(!isUrl)return v.replace(/^@+/,"").replace(/\/+$/,"");
+  let u;
+  try{u=new URL(/^https?:\/\//i.test(v)?v:"https://"+v);}catch(e){return null;}
+  if(!hosts.includes(u.hostname.replace(/^(www\.|m\.)/,"").toLowerCase()))return null;
+  const parts=u.pathname.split("/").filter(Boolean);
+  if(!parts.length)return "";
+  if(parts.length>1&&/^(p|reel|reels|stories|explore|tv|s|status|i)$/i.test(parts[0]))return null;
+  try{return decodeURIComponent(parts[0]).replace(/^@+/,"");}catch(e){return null;}
+}
+
+function devShowUrl(url){
+  try{
+    const u=new URL(url);
+    return u.hostname.replace(/^www\./,"")+(u.pathname==="/"?"":u.pathname.replace(/\/+$/,""));
+  }catch(e){return url;}
+}
+
+function resolveDevContact(c){
+  const value=String(c.value||"").trim();
+  let platform=DEV_PLATFORMS[c.platform]?c.platform:detectDevPlatform(value);
+  let href="",handle=value;
+  const social=DEV_SOCIAL[platform];
+  if(social){
+    const user=devUsername(value,social.hosts);
+    if(user===""){href=social.base;handle="";}
+    else if(user&&social.re.test(user)){href=social.base+user;handle="@"+user;}
+    else{href=devSafeUrl(value);handle=href?devShowUrl(href):value;}
+  }else if(platform==="whatsapp"){
+    const m=value.match(/(?:wa\.me\/|phone=)\+?(\d{7,15})/i);
+    let digits=m?m[1]:value.replace(/\D/g,"");
+    if(/^01\d{9}$/.test(digits))digits="20"+digits.slice(1);
+    if(!/chat\.whatsapp\.com/i.test(value)&&digits.length>=7&&digits.length<=15){href="https://wa.me/"+digits;handle=m?"+"+digits:value;}
+    else{href=devSafeUrl(value);handle=href?devShowUrl(href):value;}
+  }else if(platform==="email"){
+    const mail=value.replace(/^mailto:/i,"");
+    if(DEV_EMAIL_RE.test(mail)){href="mailto:"+mail;handle=mail;}
+  }else{
+    href=devSafeUrl(value);
+    handle=href?devShowUrl(href):value;
+  }
+  return {platform,href,handle,name:DEV_PLATFORMS[platform]||DEV_PLATFORMS.other};
+}
+
+function normalizeDevContent(raw){
+  const src=raw&&typeof raw==="object"?raw:{};
+  const list=k=>Array.isArray(src[k])?src[k].slice(0,DEV_MAX_ITEMS):[];
+  const contacts=list("contacts").map(c=>{
+    c=c&&typeof c==="object"?c:{};
+    return {platform:DEV_PLATFORMS[c.platform]?c.platform:"auto",value:devClean(c.value!=null?c.value:c.url,300),label:devClean(c.label,60)};
+  }).filter(c=>c.value);
+  const methods=list("methods").map(m=>{
+    m=m&&typeof m==="object"?m:{};
+    return {name:devClean(m.name||m.label||m.title,60),value:devClean(m.value||m.number||m.handle||m.url,300),note:devClean(m.note,200)};
+  }).filter(m=>m.name||m.value);
+  return {credit:devClean(src.credit,240)||DEV_SUPPORT_DEFAULT.credit,contacts,methods};
+}
+
+function loadDevCache(){
+  try{
+    const raw=localStorage.getItem(DEV_SUPPORT_KEY);
+    return raw?normalizeDevContent(JSON.parse(raw)):null;
+  }catch(e){return null;}
+}
+function saveDevCache(content){
+  try{localStorage.setItem(DEV_SUPPORT_KEY,JSON.stringify(content));}catch(e){}
+}
+
+let devSupport=loadDevCache()||normalizeDevContent(DEV_SUPPORT_DEFAULT);
+let devDraft=null;
+
+function devStatus(el,msg,type){
+  el.textContent=msg;
+  el.className="status developer-support-status"+(type?" "+type:"");
+}
+
+function isDevSupportAdmin(){return !!activeUserId&&activeUserId===CLUB_ADMIN_ID;}
+
+function devPillInner(c){
+  const r=resolveDevContact(c);
+  const label=c.label||r.name;
+  return {r,html:'<span class="dev-pill-icon" aria-hidden="true">'+(DEV_ICONS[r.platform]||DEV_ICONS.other)+'</span>'
+    +'<span class="dev-pill-text"><span class="dev-pill-label">'+esc(label)+'</span>'
+    +(r.handle?'<span class="dev-pill-handle"><bdi dir="ltr">'+esc(r.handle)+'</bdi></span>':'')+'</span>'};
+}
+
+function renderDeveloperSupport(){
+  const d=devSupport;
+  $("developerSupportCredit").textContent=d.credit;
+  $("developerSupportLinks").innerHTML=d.contacts.map(c=>{
+    const {r,html}=devPillInner(c);
+    const cls="developer-support-link dev-pill dev-pill-"+r.platform;
+    return r.href
+      ?'<a class="'+cls+'" href="'+esc(r.href)+'" target="_blank" rel="noopener noreferrer">'+html+'</a>'
+      :'<span class="'+cls+'">'+html+'</span>';
+  }).join("")||'<p class="meta">لم تُضف روابط تواصل بعد.</p>';
+  $("developerSupportMethods").innerHTML=d.methods.map((m,i)=>{
+    const url=/^https?:\/\//i.test(m.value)?devSafeUrl(m.value):"";
+    const val=m.value?(url
+      ?'<a href="'+esc(url)+'" target="_blank" rel="noopener noreferrer"><bdi dir="ltr">'+esc(m.value)+'</bdi></a>'
+      :'<bdi dir="ltr">'+esc(m.value)+'</bdi>'):"";
+    return '<div class="developer-support-method"><h4>'+esc(m.name||"وسيلة دعم")+'</h4>'
+      +(val?'<p class="developer-support-value">'+val+'</p>':'')
+      +(m.note?'<p class="developer-support-note">'+esc(m.note)+'</p>':'')
+      +(m.value?'<button type="button" class="secondary developer-support-copy" data-dev-copy="'+i+'">نسخ</button>':'')
+      +'</div>';
+  }).join("")||'<p class="meta">لم تُضف وسائل دعم بعد.</p>';
+}
+
+async function devCopyText(text){
+  try{
+    if(navigator.clipboard&&window.isSecureContext){await navigator.clipboard.writeText(text);return true;}
+  }catch(e){}
+  try{
+    const ta=document.createElement("textarea");
+    ta.value=text;ta.setAttribute("readonly","");
+    ta.style.cssText="position:fixed;top:0;left:0;opacity:0;width:1px;height:1px";
+    document.body.appendChild(ta);ta.select();
+    const ok=document.execCommand("copy");
+    ta.remove();return ok;
+  }catch(e){return false;}
+}
+
+$("developerSupportMethods").addEventListener("click",async e=>{
+  const btn=e.target.closest("[data-dev-copy]");
+  if(!btn)return;
+  const m=devSupport.methods[Number(btn.dataset.devCopy)];
+  if(!m)return;
+  const ok=await devCopyText(m.value);
+  const old=btn.textContent;
+  btn.textContent=ok?"تم النسخ ✓":"تعذّر النسخ";
+  setTimeout(()=>{btn.textContent=old;},1600);
+});
+
+/* ---- لوحة المدير ---- */
+function devItemSummary(kind,item){
+  if(kind==="contact"){
+    const {r}=devPillInner({platform:item.platform,value:item.value,label:item.label});
+    return {icon:DEV_ICONS[item.value.trim()?r.platform:"instagram"]||DEV_ICONS.other,
+      title:item.value.trim()?(item.label.trim()||r.name):"رابط جديد",sub:item.value.trim()?r.handle:"لم يُدخل بعد"};
+  }
+  return {icon:DEV_ICONS.wallet,title:item.name.trim()||"وسيلة دعم جديدة",sub:item.value.trim()||"لم تُدخل بعد"};
+}
+
+function devEditorItemHtml(kind,item,i){
+  const s=devItemSummary(kind,item);
+  const open=!!item._open;
+  let fields;
+  if(kind==="contact"){
+    const opts='<option value="auto"'+(item.platform==="auto"?" selected":"")+'>اكتشاف تلقائي</option>'
+      +Object.keys(DEV_PLATFORMS).map(k=>'<option value="'+k+'"'+(item.platform===k?" selected":"")+'>'+esc(DEV_PLATFORMS[k])+'</option>').join("");
+    fields='<label>المنصة<select data-field="platform">'+opts+'</select></label>'
+      +'<label>اسم المستخدم أو الرابط<input data-field="value" maxlength="300" dir="ltr" autocomplete="off" placeholder="@username" value="'+esc(item.value)+'"></label>'
+      +'<label>اسم العرض (اختياري)<input data-field="label" maxlength="60" value="'+esc(item.label)+'"></label>';
+  }else{
+    fields='<label>اسم الوسيلة<input data-field="name" maxlength="60" placeholder="InstaPay / Vodafone Cash / PayPal" value="'+esc(item.name)+'"></label>'
+      +'<label>الرقم أو الحساب أو الرابط<input data-field="value" maxlength="300" dir="ltr" autocomplete="off" value="'+esc(item.value)+'"></label>'
+      +'<label>ملاحظة (اختياري)<input data-field="note" maxlength="200" value="'+esc(item.note)+'"></label>';
+  }
+  return '<div class="developer-support-editor-item" data-kind="'+kind+'" data-i="'+i+'">'
+    +'<div class="dev-item-summary"><span class="dev-pill-icon" data-role="icon" aria-hidden="true">'+s.icon+'</span>'
+    +'<span class="dev-item-text"><strong data-role="title">'+esc(s.title)+'</strong><span class="dev-item-sub" data-role="sub"><bdi dir="ltr">'+esc(s.sub)+'</bdi></span></span>'
+    +'<span class="dev-item-actions"><button type="button" class="secondary" data-act="edit" aria-expanded="'+open+'">تعديل</button>'
+    +'<button type="button" class="developer-support-remove" data-act="delete">حذف</button></span></div>'
+    +'<div class="developer-support-editor-row '+(kind==="contact"?"developer-support-contact-row ":"")+'dev-fields"'+(open?"":" hidden")+'>'+fields+'</div></div>';
+}
+
+function renderDevEditor(){
+  if(!devDraft)return;
+  $("developerContactEditor").innerHTML=devDraft.contacts.map((c,i)=>devEditorItemHtml("contact",c,i)).join("")||'<p class="small-note">لا توجد روابط. اضغط «إضافة رابط».</p>';
+  $("developerMethodEditor").innerHTML=devDraft.methods.map((m,i)=>devEditorItemHtml("method",m,i)).join("")||'<p class="small-note">لا توجد وسائل دعم. اضغط «إضافة وسيلة دعم».</p>';
+}
+
+function openDevEditor(){
+  devDraft={
+    contacts:devSupport.contacts.map(c=>({...c})),
+    methods:devSupport.methods.map(m=>({...m}))
+  };
+  $("developerSupportCreditInput").value=devSupport.credit;
+  renderDevEditor();
+}
+
+function setDevPanel(open){
+  const panel=$("developerSupportAdminPanel"),btn=$("developerSupportAdminToggle");
+  panel.hidden=!open;
+  btn.setAttribute("aria-expanded",String(open));
+  btn.textContent=open?"✖ إغلاق إدارة المطورين والدعم":"⚙️ إدارة المطورين والدعم";
+  if(open)openDevEditor();
+  else{
+    devDraft=null;
+    $("developerContactEditor").innerHTML="";
+    $("developerMethodEditor").innerHTML="";
+    devStatus($("developerSupportAdminStatus"),"","");
+  }
+}
+
+function updateDeveloperSupportAdmin(){
+  const admin=isDevSupportAdmin();
+  $("developerSupportAdmin").classList.toggle("hidden",!admin);
+  if(!admin)setDevPanel(false);
+}
+
+function resetDeveloperSupportAdmin(){
+  $("developerSupportAdmin").classList.add("hidden");
+  setDevPanel(false);
+  devStatus($("developerSupportLoadStatus"),"","");
+}
+
+async function loadDeveloperSupport(){
+  const st=$("developerSupportLoadStatus");
+  try{
+    const {data,error}=await db.from("developer_support_content").select("content").eq("id","public").maybeSingle();
+    if(error)throw error;
+    if(data&&data.content){devSupport=normalizeDevContent(data.content);saveDevCache(devSupport);}
+    devStatus(st,"","");
+  }catch(err){
+    console.error("Developer support load error:",err);
+    devStatus(st,"تعذّر تحديث البيانات من الخادم، تُعرض آخر نسخة محفوظة.","err");
+  }
+  renderDeveloperSupport();
+}
+
+function devOpenEditorFromAnywhere(){
+  if(!isDevSupportAdmin())return;
+  const tab=$("tab-about");
+  if(tab&&tab.getAttribute("aria-selected")!=="true")tab.click();
+  setDevPanel(true);
+  requestAnimationFrame(()=>$("developerSupportAdmin").scrollIntoView({behavior:"smooth",block:"start"}));
+}
+
+$("developerSupportAdminToggle").addEventListener("click",()=>{
+  if(!isDevSupportAdmin())return;
+  setDevPanel($("developerSupportAdminPanel").hidden);
+});
+
+function devEditorEvents(listId,kind){
+  const list=$(listId);
+  const arr=()=>kind==="contact"?devDraft.contacts:devDraft.methods;
+  const sync=e=>{
+    const f=e.target.dataset&&e.target.dataset.field;
+    const item=e.target.closest(".developer-support-editor-item");
+    if(!f||!item||!devDraft)return;
+    const it=arr()[Number(item.dataset.i)];
+    if(!it)return;
+    it[f]=e.target.value;
+    const s=devItemSummary(kind,it);
+    item.querySelector('[data-role="icon"]').innerHTML=s.icon;
+    item.querySelector('[data-role="title"]').textContent=s.title;
+    item.querySelector('[data-role="sub"]').innerHTML="<bdi dir=\"ltr\">"+esc(s.sub)+"</bdi>";
+  };
+  list.addEventListener("input",sync);
+  list.addEventListener("change",sync);
+  list.addEventListener("click",e=>{
+    const btn=e.target.closest("[data-act]");
+    const item=e.target.closest(".developer-support-editor-item");
+    if(!btn||!item||!devDraft||!isDevSupportAdmin())return;
+    const i=Number(item.dataset.i);
+    if(btn.dataset.act==="delete"){
+      arr().splice(i,1);
+      renderDevEditor();
+      devStatus($("developerSupportAdminStatus"),"تم الحذف من المسودة. اضغط «حفظ ونشر التعديلات» لتأكيد النشر.","");
+    }else{
+      const it=arr()[i];
+      it._open=!it._open;
+      item.querySelector(".dev-fields").hidden=!it._open;
+      btn.setAttribute("aria-expanded",String(it._open));
+    }
+  });
+}
+devEditorEvents("developerContactEditor","contact");
+devEditorEvents("developerMethodEditor","method");
+
+function devAddItem(kind){
+  if(!devDraft||!isDevSupportAdmin())return;
+  const st=$("developerSupportAdminStatus");
+  const arr=kind==="contact"?devDraft.contacts:devDraft.methods;
+  if(arr.length>=DEV_MAX_ITEMS){devStatus(st,"وصلت للحد الأقصى ("+DEV_MAX_ITEMS+" عناصر).","err");return;}
+  arr.push(kind==="contact"?{platform:"instagram",value:"",label:"",_open:true}:{name:"",value:"",note:"",_open:true});
+  renderDevEditor();
+  devStatus(st,"","");
+  const items=$(kind==="contact"?"developerContactEditor":"developerMethodEditor").querySelectorAll(".developer-support-editor-item");
+  const last=items[items.length-1];
+  const field=last&&last.querySelector(kind==="contact"?'[data-field="value"]':'[data-field="name"]');
+  if(field)field.focus();
+}
+$("openDeveloperSupportEditorButton").addEventListener("click",devOpenEditorFromAnywhere);
+$("addDeveloperContactButton").addEventListener("click",()=>devAddItem("contact"));
+$("addDeveloperMethodButton").addEventListener("click",()=>devAddItem("method"));
+
+$("developerSupportAdminForm").addEventListener("submit",async e=>{
+  e.preventDefault();
+  const st=$("developerSupportAdminStatus"),btn=$("saveDeveloperSupportButton");
+  if(!isDevSupportAdmin()){devStatus(st,"هذه اللوحة لمدير النادي فقط.","err");return;}
+  if(!devDraft)return;
+  const credit=devClean($("developerSupportCreditInput").value,240);
+  if(!credit){devStatus(st,"اكتب نص تعريف المطورين أولًا.","err");$("developerSupportCreditInput").focus();return;}
+  const fail=(kind,i,msg)=>{
+    (kind==="contact"?devDraft.contacts:devDraft.methods)[i]._open=true;
+    renderDevEditor();
+    devStatus(st,msg,"err");
+  };
+  for(let i=0;i<devDraft.contacts.length;i++){
+    if(!devClean(devDraft.contacts[i].value,300))return fail("contact",i,"أكمل بيانات الرابط رقم "+(i+1)+" أو احذفه.");
+  }
+  for(let i=0;i<devDraft.methods.length;i++){
+    const m=devDraft.methods[i];
+    if(!devClean(m.name,60)||!devClean(m.value,300))return fail("method",i,"أكمل اسم وبيانات وسيلة الدعم رقم "+(i+1)+" أو احذفها.");
+  }
+  const content=normalizeDevContent({credit,contacts:devDraft.contacts,methods:devDraft.methods});
+  content.contacts=content.contacts.map(c=>{
+    const r=resolveDevContact(c);
+    const out={platform:r.platform,value:c.value,label:c.label};
+    if(r.href)out.url=r.href;
+    return out;
+  });
+  btn.disabled=true;
+  devStatus(st,"جارٍ الحفظ…","");
+  try{
+    const {data,error}=await db.from("developer_support_content")
+      .upsert({id:"public",content,updated_at:new Date().toISOString()},{onConflict:"id"})
+      .select("content").single();
+    if(error)throw error;
+    devSupport=normalizeDevContent(data.content);
+    saveDevCache(devSupport);
+    renderDeveloperSupport();
+    openDevEditor();
+    devStatus(st,"تم الحفظ بنجاح ✓","ok");
+  }catch(err){
+    console.error("Developer support save error:",err);
+    devSupport=normalizeDevContent(content);
+    saveDevCache(devSupport);
+    renderDeveloperSupport();
+    devStatus(st,"تعذّر الحفظ على الخادم، فحُفظت نسخة محلية على هذا الجهاز فقط. حاول مرة أخرى.","err");
+  }finally{
+    btn.disabled=false;
+  }
+});
+
+renderDeveloperSupport();
+
 async function showApp(session){
   $("loginSection").classList.toggle("hidden",!!session);
   $("app").classList.toggle("hidden",!session);
@@ -2099,6 +2527,7 @@ async function showApp(session){
     $("readingProgressView").innerHTML="";
     $("readingProgressCards").innerHTML="";
     renderCourt();
+    resetDeveloperSupportAdmin();
     return;
   }
   requestAnimationFrame(()=>updateTabIndicator());
@@ -2127,6 +2556,8 @@ async function showApp(session){
 
   $("adminPointsBox").classList.toggle("hidden",user.id!==CLUB_ADMIN_ID);
   adminMemberIds=null;
+  updateDeveloperSupportAdmin();
+  loadDeveloperSupport();
 
   await loadClubData();
   await loadBooks();

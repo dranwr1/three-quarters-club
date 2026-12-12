@@ -796,6 +796,21 @@ header .theme-toggle{
  #app>.topbar{gap:8px;margin-block-end:14px;padding-block:10px}
  #app>.topbar .member{gap:9px}
 }
+[data-theme="light"] header{
+ border-color:rgba(231,220,199,.24);
+ background:
+  radial-gradient(ellipse at 50% 0%,rgba(180,137,69,.14),transparent 54%),
+  radial-gradient(ellipse at 82% 32%,rgba(37,53,82,.32),transparent 60%),
+  linear-gradient(140deg,#25262b 0%,#1d2027 100%);
+ box-shadow:0 10px 30px rgba(67,58,43,.13)
+}
+[data-theme="light"] header .logo{background:rgba(205,180,119,.16)}
+[data-theme="light"] header .theme-toggle{
+ border-color:rgba(235,230,218,.28);background:rgba(255,255,255,.12)
+}
+@media(min-width:900px){
+ #app>.topbar{width:fit-content;max-width:100%;margin-inline:auto;gap:clamp(18px,2vw,28px)}
+}
 </style>
 </head>
 <body>

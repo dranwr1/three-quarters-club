@@ -926,6 +926,7 @@ header .theme-toggle{
 @media (forced-colors:active){.otp-slot.active{outline:2px solid Highlight}}
 hl-padlock{display:block;width:min(100%,200px);margin:0 auto;aspect-ratio:5/4;--hairline-plate:var(--bg-card);--hairline-hi:var(--accent-color);--hairline-edge:var(--text-muted);--hairline-mid:color-mix(in srgb,var(--text-muted) 60%,var(--bg-card));--hairline-lo:var(--border-color)}
 hl-padlock:not(:defined){display:none}
+.auth-tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
 </style>
 </head>
 <body>
@@ -994,6 +995,11 @@ hl-padlock:not(:defined){display:none}
 <div class="panel" style="max-width:520px;margin:25px auto">
 <div class="section-cover"><h2 class="section-cover-title">دخول أعضاء النادي</h2></div>
 <hl-padlock></hl-padlock>
+<div id="authTabs" class="auth-tabs" role="group" aria-label="اختيار طريقة الدخول">
+<button id="signInTab" type="button" aria-pressed="true" aria-controls="signInPanel">تسجيل الدخول</button>
+<button id="signUpTab" class="secondary" type="button" aria-pressed="false" aria-controls="signUpPanel">إنشاء حساب جديد</button>
+</div>
+<div id="signInPanel">
 <p class="meta">سجل دخولك لمتابعة مكتبة النادي والمشاركة في أنشطته.</p>
 <form id="loginForm">
 <input id="loginEmail" type="email" placeholder="الإيميل" autocomplete="username" required>
@@ -1004,10 +1010,21 @@ hl-padlock:not(:defined){display:none}
 </div>
 </form>
 <div id="loginStatus" class="status" role="status"></div>
+</div>
+<div id="signUpPanel" class="hidden">
+<p class="meta">جديد هنا؟ أنشئ حسابك في دقيقة وانضم لقرّاء 3/4. أقسام النادي الخاصة تظهر بعد ربط الإدارة لحسابك بعضوية.</p>
+<form id="signupForm">
+<input id="signupName" type="text" placeholder="الاسم الظاهر (اختياري)" aria-label="الاسم الظاهر" autocomplete="name" maxlength="80">
+<input id="signupEmail" type="email" placeholder="الإيميل" aria-label="الإيميل" autocomplete="email" required>
+<input id="signupPassword" type="password" placeholder="كلمة المرور (6 أحرف على الأقل)" aria-label="كلمة المرور" autocomplete="new-password" minlength="6" required>
+<div class="actions"><button id="signupBtn" type="submit">إنشاء الحساب</button></div>
+</form>
+<div id="signupStatus" class="status" role="status"></div>
+</div>
 <hr>
 <div id="otpSection">
-<h3>الدخول أو إنشاء حساب برمز على الإيميل</h3>
-<p class="meta">أي زائر يقدر ينشئ حسابًا. أقسام النادي الخاصة تظهر بعد ربط الإدارة للحساب بعضوية.</p>
+<h3 id="otpTitle">أو برمز على الإيميل</h3>
+<p id="otpIntro" class="meta">من غير كلمة مرور: نرسل لك رمزًا، ولو الحساب جديد ننشئه لك.</p>
 <form id="otpSendForm">
 <input id="otpEmail" type="email" placeholder="الإيميل" aria-label="الإيميل" autocomplete="email" required>
 <input id="otpName" type="text" placeholder="الاسم (اختياري، للحساب الجديد)" aria-label="الاسم الظاهر" autocomplete="name" maxlength="80">
@@ -6154,6 +6171,76 @@ $("resetBtn").addEventListener("click",async()=>{
   const slots=[...boxes.querySelectorAll(".otp-slot")];
   const sentAt=new Map();          // email -> وقت آخر إرسال
   let email="", timer=0, sending=false, verifying=false, attempt=0, lastTried="";
+  let confirming=false, mode="signin", signingUp=false;   // confirming: تأكيد حساب أُنشئ بكلمة مرور
+  const OTP_TITLE=$("otpTitle").textContent;
+
+  // التبديل بين الدخول وإنشاء الحساب، مع إخفائهما أثناء تأكيد البريد
+  function layout(){
+    $("authTabs").classList.toggle("hidden",confirming);
+    $("signInPanel").classList.toggle("hidden",confirming||mode!=="signin");
+    $("signUpPanel").classList.toggle("hidden",confirming||mode!=="signup");
+    for(const [id,value] of [["signInTab","signin"],["signUpTab","signup"]]){
+      $(id).setAttribute("aria-pressed",String(mode===value));
+      $(id).classList.toggle("secondary",mode!==value);
+    }
+    $("otpTitle").textContent=confirming?"تأكيد البريد الإلكتروني":OTP_TITLE;
+    $("otpIntro").classList.toggle("hidden",confirming);
+  }
+
+  function setMode(next){
+    const from=mode==="signup"?$("signupEmail"):$("loginEmail");
+    mode=next;
+    const to=mode==="signup"?$("signupEmail"):$("loginEmail");
+    if(!to.value)to.value=from.value;
+    layout();
+  }
+
+  function signupError(error){
+    const code=error?.code||"";
+    if(code==="user_already_exists"||code==="email_exists")return "هذا البريد مسجل بالفعل. استخدم «تسجيل الدخول» أو «نسيت كلمة المرور؟».";
+    if(code==="weak_password")return "كلمة المرور ضعيفة. استخدم كلمة أطول تجمع حروفًا وأرقامًا.";
+    if(code==="unexpected_failure"&&/email/i.test(error.message||""))return "تعذر إرسال رسالة التأكيد من خدمة البريد. تواصل مع إدارة النادي.";
+    return arabicError(error);
+  }
+
+  async function signUp(){
+    if(signingUp)return;
+    const target=$("signupEmail").value.trim().toLowerCase();
+    const password=$("signupPassword").value;
+    const name=$("signupName").value.trim();
+    const out=$("signupStatus");
+
+    signingUp=true;
+    $("signupBtn").disabled=true;
+    status(out,"جارٍ إنشاء الحساب…");
+
+    try{
+      const options={emailRedirectTo:location.origin+location.pathname};
+      if(name)options.data={full_name:name};
+      const {data,error}=await db.auth.signUp({email:target,password,options});
+      if(error)throw error;
+      $("signupPassword").value="";
+
+      // التفعيل بالبريد متوقف: الجلسة جاهزة ومستمع onAuthStateChange يفتح التطبيق
+      if(data.session){status(out,"تم إنشاء الحساب ✓","ok");return;}
+
+      status(out,"");
+      email=target;
+      confirming=true;
+      sentAt.set(email,Date.now());
+      clearCode();
+      layout();
+      showStep(true);
+      // صيغة محايدة: Supabase لا يكشف إن كان البريد مسجلًا من قبل
+      status(note,"أرسلنا رسالة تأكيد إلى بريدك: افتح الرابط الذي فيها أو اكتب الرمز المكون من 6 أرقام هنا. لو عندك حساب بالفعل، استخدم تسجيل الدخول.","ok");
+    }catch(error){
+      console.error("Sign up failed:",error);
+      status(out,signupError(error),"err");
+    }finally{
+      signingUp=false;
+      $("signupBtn").disabled=false;
+    }
+  }
 
   // أرقام فقط، مع قبول الأرقام العربية والفارسية
   const digits=text=>text
@@ -6248,7 +6335,9 @@ $("resetBtn").addEventListener("click",async()=>{
       const name=$("otpName").value.trim();
       if(name)options.data={full_name:name};
 
-      const {error}=await db.auth.signInWithOtp({email:target,options});
+      const {error}=resend&&confirming
+        ?await db.auth.resend({type:"signup",email:target,options:{emailRedirectTo:location.origin+location.pathname}})
+        :await db.auth.signInWithOtp({email:target,options});
       if(error)throw error;
       if(current!==attempt)return;
 
@@ -6358,6 +6447,9 @@ $("resetBtn").addEventListener("click",async()=>{
   input.addEventListener("focus",()=>select(input.value.length));
   input.addEventListener("blur",render);
 
+  $("signInTab").addEventListener("click",()=>setMode("signin"));
+  $("signUpTab").addEventListener("click",()=>setMode("signup"));
+  $("signupForm").addEventListener("submit",e=>{e.preventDefault();signUp();});
   $("otpSendForm").addEventListener("submit",e=>{e.preventDefault();send(false);});
   $("otpVerifyForm").addEventListener("submit",e=>{e.preventDefault();verify();});
   $("otpResendBtn").addEventListener("click",()=>send(true));
@@ -6366,7 +6458,8 @@ $("resetBtn").addEventListener("click",async()=>{
     clearCode();
     showStep(false);
     status(note,"");
-    $("otpEmail").focus();
+    if(confirming){confirming=false;layout();$("signupEmail").focus();}
+    else $("otpEmail").focus();
   });
 
   // بعد الدخول بأي طريقة: نعيد النموذج لحالته الأولى
@@ -6377,7 +6470,12 @@ $("resetBtn").addEventListener("click",async()=>{
     clearCode();
     showStep(false);
     $("otpSendForm").reset();
+    $("signupForm").reset();
+    status($("signupStatus"),"");
     status(note,"");
+    confirming=false;
+    mode="signin";
+    layout();
   });
 })();
 

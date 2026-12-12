@@ -15,6 +15,20 @@
 <link rel="icon" type="image/png" href="apple-touch-icon.png">
 <link href="https://fonts.googleapis.com/css2?family=Aref+Ruqaa:wght@400;700&family=Amiri:wght@700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="assets/vendor/hairline-figures.js"></script>
+<script>
+/* <hl-figure name="padlock|drawer">: رسم Hairline يركّب نفسه عند ظهوره ويتنظف عند حذفه */
+if(window.Hairline&&window.customElements){
+  customElements.define("hl-figure",class extends HTMLElement{
+    connectedCallback(){
+      const name=this.getAttribute("name");
+      const label=name==="padlock"?"رسم قفل":"رسم درج ملفات فارغ";
+      this.figure=window.Hairline[name]?.(this,{label});
+    }
+    disconnectedCallback(){this.figure?.destroy();}
+  });
+}
+</script>
 <style>
 :root{color-scheme:dark;--bg-primary:#191c22;--bg-card:#242932;--bg-card-hover:#2d333d;--text-primary:#e8e4da;--text-secondary:#b5b8bf;--accent-glow:rgba(205,180,119,.14);--radius:14px;--text-main:var(--text-primary);--text-muted:var(--text-secondary);--muted-green:var(--text-muted);--accent-color:#cdb477;--button-text:#2c291f;--error-color:#f0a097;--border-color:#3b424d;--line:var(--border-color);--muted:var(--text-muted);--bg:var(--bg-primary);--panel:var(--bg-card);--gold:var(--accent-color);--cream:var(--text-primary);--accent:var(--accent-color);--bg-secondary:var(--bg-card)}
 [data-theme="light"]{color-scheme:light;--bg-primary:#f5f0e5;--bg-card:#fffdf7;--bg-card-hover:#eee7d7;--text-primary:#292b25;--text-secondary:#5d6256;--accent-color:#35634b;--accent-glow:rgba(53,99,75,.13);--button-text:#fffdf7;--error-color:#a43b30;--border-color:#d8d1c2}
@@ -897,6 +911,8 @@ header .theme-toggle{
 @media(min-width:900px){
  #app>.topbar{width:fit-content;max-width:100%;margin-inline:auto;gap:clamp(18px,2vw,28px)}
 }
+hl-figure{display:block;width:min(100%,220px);margin:0 auto;aspect-ratio:5/4;--hairline-plate:var(--bg-card);--hairline-hi:var(--accent-color);--hairline-edge:var(--text-muted);--hairline-mid:color-mix(in srgb,var(--text-muted) 60%,var(--bg-card));--hairline-lo:var(--border-color)}
+hl-figure:not(:defined){display:none}
 </style>
 </head>
 <body>
@@ -964,6 +980,7 @@ header .theme-toggle{
 </section>
 <div class="panel" style="max-width:520px;margin:25px auto">
 <div class="section-cover"><h2 class="section-cover-title">دخول أعضاء النادي</h2></div>
+<hl-figure name="padlock"></hl-figure>
 <p class="meta">سجل دخولك لمتابعة مكتبة النادي والمشاركة في أنشطته.</p>
 <form id="loginForm">
 <input id="loginEmail" type="email" placeholder="الإيميل" autocomplete="username" required>
@@ -1374,7 +1391,7 @@ function renderCourt(){
   $("courtArchive").innerHTML=archive.length?archive.map(item=>{
     const book=allBooks.find(entry=>String(entry.id)===String(item.book_id));
     return `<div class="history-row"><span>${esc(book?.title||item.book_title)}<div class="meta">${new Date(item.created_at).toLocaleDateString("ar-EG")} · ${(item.votes||[]).length} تصويت</div></span><span class="meta">${item.status==="closed"?"منتهية":"قضية سابقة"}</span></div>`;
-  }).join(""):'<p class="meta">لا توجد قضايا سابقة.</p>';
+  }).join(""):'<div class="meta"><hl-figure name="drawer"></hl-figure><p>لا توجد قضايا سابقة.</p></div>';
 
   if(!session){
     view.classList.add("hidden");
@@ -2680,7 +2697,7 @@ function renderRouletteCandidates(){
   const eligible=allBooks.filter(isRouletteEligible);
   const holder=$("rouletteCandidates");
   if(!eligible.length){
-    holder.innerHTML='<div class="card meta">لا توجد كتب مرشحة بعد. أضيفوا كتابًا إلى المكتبة أو أعيدوا كتابًا مقروءًا إلى القائمة.</div>';
+    holder.innerHTML='<div class="card meta"><hl-figure name="drawer"></hl-figure>لا توجد كتب مرشحة بعد. أضيفوا كتابًا إلى المكتبة أو أعيدوا كتابًا مقروءًا إلى القائمة.</div>';
     $("spinRouletteBtn").disabled=true;
     drawRouletteWheel();
     return;
@@ -3111,7 +3128,7 @@ function renderBooks(books){
   const grid=$("booksGrid");
 
   if(!books.length){
-    grid.innerHTML='<div class="card meta">لا توجد كتب مطابقة.</div>';
+    grid.innerHTML='<div class="card meta"><hl-figure name="drawer"></hl-figure>لا توجد كتب مطابقة.</div>';
     return;
   }
 
@@ -4219,7 +4236,7 @@ async function loadReadingProgress(){
     const readingBooks=allBooks.filter(book=>book.status==="قيد القراءة");
     if(!readingBooks.length){
       picker.classList.add("hidden");
-      view.innerHTML='<div class="card meta">لا يوجد كتاب قيد القراءة حاليًا. اختاروا كتابًا من المكتبة وابدأوا رحلتكم 📚</div>';
+      view.innerHTML='<div class="card meta"><hl-figure name="drawer"></hl-figure>لا يوجد كتاب قيد القراءة حاليًا. اختاروا كتابًا من المكتبة وابدأوا رحلتكم 📚</div>';
       cards.innerHTML="";
       status($("readingProgressStatus"),"","ok");
       return {};
@@ -4629,7 +4646,7 @@ async function loadMarginNotes(){
             </div>
           </article>`;
       }).join("")
-      :'<div class="card meta">لا توجد هوامش بهذا النوع حتى الآن. كن أول من يكتب على الهامش ✨</div>';
+      :'<div class="card meta"><hl-figure name="drawer"></hl-figure>لا توجد هوامش بهذا النوع حتى الآن. كن أول من يكتب على الهامش ✨</div>';
     status($("marginNotesStatus"),`عُثر على ${visibleNotes.length} هامش في هذا الكتاب.`,"ok");
   }catch(error){
     if(requestId!==marginNotesLoadId)return;

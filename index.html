@@ -162,6 +162,13 @@ button:disabled{opacity:.55;cursor:not-allowed}
 .club-section{display:none}
 .club-section.active{display:block}
 .club-section.active.hero{display:grid}
+:root{--section-cover-overlay:linear-gradient(110deg,rgba(17,20,27,.48),rgba(17,20,27,.12) 58%,rgba(17,20,27,.34))}
+[data-theme="light"]{--section-cover-overlay:linear-gradient(110deg,rgba(31,35,38,.36),rgba(31,35,38,.08) 58%,rgba(31,35,38,.24))}
+.section-cover{width:100%;min-width:0;height:220px;margin:0 0 18px;border-radius:16px;background-position:center;background-size:cover;background-repeat:no-repeat}
+#books .section-cover{background-image:var(--section-cover-overlay),url("./assets/images/library-cover.jpg")}
+#journey .section-cover{background-image:var(--section-cover-overlay),url("./assets/images/journey-cover.jpg")}
+#book-roulette .section-cover{background-image:var(--section-cover-overlay),url("./assets/images/roulette-cover.jpg")}
+#members .section-cover{background-image:var(--section-cover-overlay),url("./assets/images/members-cover.jpg")}
 h1,h2,h3,h4,h5,h6{color:var(--text-main);font-weight:700}
 p,li{color:var(--text-main);line-height:1.8}
 span{color:var(--text-main);line-height:1.6}
@@ -183,10 +190,11 @@ body{background:radial-gradient(ellipse at 50% -20%,var(--accent-glow),transpare
 header{
  width:min(calc(100% - 1rem),1280px);min-width:0;margin:.5rem auto .75rem;
  padding:3.75rem 1rem 1.35rem;border:1px solid rgba(220,225,235,.12);border-radius:22px;
- background:
-  radial-gradient(ellipse at 50% 0%,rgba(180,137,69,.19),transparent 54%),
-  radial-gradient(ellipse at 82% 32%,rgba(37,53,82,.48),transparent 60%),
-  linear-gradient(140deg,#171b24 0%,#11141a 100%);
+ background-image:
+  linear-gradient(140deg,rgba(17,20,27,.76),rgba(17,20,26,.58)),
+  linear-gradient(0deg,rgba(154,116,53,.2),rgba(37,53,82,.2)),
+  url("./assets/images/hero-cover.jpg");
+ background-position:center;background-size:cover;background-repeat:no-repeat;
  color:#f3efe3;box-shadow:0 12px 36px rgba(5,8,14,.18)
 }
 header .container{position:relative;width:100%;min-width:0}
@@ -201,6 +209,7 @@ header .theme-toggle{top:12px;inset-inline-start:12px;padding:6px 10px;font-size
  header{padding:3.55rem .85rem 1.15rem;border-radius:19px}
  header .logo{width:60px;height:60px}
  header h1{font-size:clamp(1.75rem,8vw,2.4rem)}
+ .section-cover{height:170px}
 }
 main.container{padding-top:1rem}
 #tab-navbar{
@@ -798,10 +807,11 @@ header .theme-toggle{
 }
 [data-theme="light"] header{
  border-color:rgba(231,220,199,.24);
- background:
-  radial-gradient(ellipse at 50% 0%,rgba(180,137,69,.14),transparent 54%),
-  radial-gradient(ellipse at 82% 32%,rgba(37,53,82,.32),transparent 60%),
-  linear-gradient(140deg,#25262b 0%,#1d2027 100%);
+ background-image:
+  linear-gradient(140deg,rgba(31,32,34,.72),rgba(29,31,34,.54)),
+  linear-gradient(0deg,rgba(154,116,53,.18),rgba(37,53,82,.18)),
+  url("./assets/images/hero-cover.jpg");
+ background-position:center;background-size:cover;background-repeat:no-repeat;
  box-shadow:0 10px 30px rgba(67,58,43,.13)
 }
 [data-theme="light"] header .logo{background:rgba(205,180,119,.16)}
@@ -904,7 +914,7 @@ header .theme-toggle{
 <div class="head"><h2>أهلًا بيكم في 3/4</h2></div>
 <p>نادي قراءة صغير بثلاثة عقول ورفوف كبيرة من الأسئلة. بنقرأ عشان نفهم، ونناقش عشان نختلف بأدب، ونضحك عشان الثقافة ما تتحولش لمحاضرة.</p>
 <p>هدفنا قراءة منتظمة، نقاش محترم، وتراكم معرفة حقيقية—حتى لو كل واحد فينا ربع مثقف بس.</p>
-<img class="design-preview" src="IMG_2885.jpeg" alt="التصميم التصوري لموقع ثلاثة أرباع مثقف">
+<img class="design-preview" src="./assets/images/hero-cover.jpg" alt="التصميم التصوري لموقع ثلاثة أرباع مثقف">
 <div class="grid-sections" aria-label="اختصارات أقسام النادي">
 <a class="card section-shortcut" href="#books" data-target="books"><h3>📚 المكتبة</h3><p class="meta">ابحثوا عن كتاب أو مؤلف وتصفحوا قائمة الكتب والمراجع المقروءة.</p></a>
 <a class="card section-shortcut" href="#margin-notes" data-target="margin-notes"><h3>🖋️ حائط الهوامش</h3><p class="meta">مساحة لتدوين الأفكار والملاحظات الجانبية والخواطر الثقافية.</p></a>
@@ -916,6 +926,7 @@ header .theme-toggle{
 </section>
 
 <section id="books" class="club-section" role="tabpanel" aria-labelledby="tab-books" tabindex="0">
+<div class="section-cover" role="img" aria-label="رفوف مكتبة دافئة وكتب مفتوحة على مكتب للقراءة"></div>
 <div class="head"><h2>📚 مكتبة النادي</h2></div>
 <div class="panel"><div class="search-container"><input id="search" type="search" aria-label="البحث عن عنوان أو مؤلف أو وصف أو بيانات كتاب" placeholder="ابحث عن عنوان أو مؤلف أو وصف أو بيانات كتاب…"></div><div id="booksStatus" class="status" role="status">بنحمّل الكتب…</div></div>
 <div id="booksGrid" class="grid" style="margin-top:14px"></div>
@@ -977,6 +988,7 @@ header .theme-toggle{
 </section>
 
 <section id="book-roulette" class="club-section" role="tabpanel" aria-labelledby="tab-book-roulette" tabindex="0">
+<div class="section-cover" role="img" aria-label="مشهد مميز لعجلة روليت أدبية على مكتب خشبي دافئ"></div>
 <div class="head"><h2>🎡 روليت الكتاب القادم وحق الفيتو 🛑</h2></div>
 <div class="panel">
 <p class="meta">اختاروا المرشحين، لفّوا العجلة، ثم اعتمدوا الكتاب أو استخدموا الفيتو بحكمة؛ فالفيتو مثل آخر قطعة كنافة، لا يُصرف كل يوم.</p>
@@ -1006,6 +1018,7 @@ header .theme-toggle{
 </section>
 
 <section id="journey" class="club-section" role="tabpanel" aria-labelledby="tab-journey" tabindex="0">
+<div class="section-cover" role="img" aria-label="ركن قراءة هادئ بجانب نافذة عند الغروب مع كتب وكوب بخاري"></div>
 <div class="head"><h2>🧭 رحلة القراءة</h2></div>
 <div class="panel">
 <p>خطة مرنة للنادي: نبدأ بكتب تأسيسية قصيرة، ثم ننتقل للأدب والفكر، وبعدها الكتب التراثية والأعمال الثقيلة. اختاروا كتابًا واحدًا في كل مرحلة، ومش لازم كل الأعضاء يقرؤوا بنفس السرعة.</p>
@@ -1501,6 +1514,7 @@ function renderCourt(){
 </section>
 
 <section id="members" class="club-section" role="tabpanel" aria-labelledby="tab-members" tabindex="0">
+<div class="section-cover" role="img" aria-label="صالون أدبي هادئ في المساء مع كراسي ومكاتب وشاي ودفاتر"></div>
 <div class="head"><h2>👥 أعضاء النادي</h2></div>
 <p class="meta">رفوف النادي تعكس اختيارات أعضائه ونشاطهم؛ افتحوا هويات الأعضاء لمزيد من التفاصيل.</p>
 <div id="membersGrid" class="grid">

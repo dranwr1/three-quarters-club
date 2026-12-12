@@ -927,6 +927,9 @@ header .theme-toggle{
 hl-padlock{display:block;width:min(100%,200px);margin:0 auto;aspect-ratio:5/4;--hairline-plate:var(--bg-card);--hairline-hi:var(--accent-color);--hairline-edge:var(--text-muted);--hairline-mid:color-mix(in srgb,var(--text-muted) 60%,var(--bg-card));--hairline-lo:var(--border-color)}
 hl-padlock:not(:defined){display:none}
 .auth-tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+#recoveryPanel{display:none}
+#loginSection.recovering #recoveryPanel{display:block}
+#loginSection.recovering :is(#authTabs,#signInPanel,#signUpPanel,#otpSection,hr){display:none}
 </style>
 </head>
 <body>
@@ -995,6 +998,18 @@ hl-padlock:not(:defined){display:none}
 <div class="panel" style="max-width:520px;margin:25px auto">
 <div class="section-cover"><h2 class="section-cover-title">دخول أعضاء النادي</h2></div>
 <hl-padlock></hl-padlock>
+<div id="recoveryPanel">
+<p class="meta">اكتب كلمة مرور جديدة لحسابك.</p>
+<form id="recoveryForm">
+<input id="recoveryPassword" type="password" placeholder="كلمة المرور الجديدة (6 أحرف على الأقل)" aria-label="كلمة المرور الجديدة" autocomplete="new-password" minlength="6" required>
+<input id="recoveryConfirm" type="password" placeholder="أعد كتابة كلمة المرور" aria-label="تأكيد كلمة المرور الجديدة" autocomplete="new-password" minlength="6" required>
+<div class="actions">
+<button id="recoveryBtn" type="submit">حفظ كلمة المرور</button>
+<button id="recoveryCancelBtn" class="secondary" type="button">إلغاء</button>
+</div>
+</form>
+<div id="recoveryStatus" class="status" role="status"></div>
+</div>
 <div id="authTabs" class="auth-tabs" role="group" aria-label="اختيار طريقة الدخول">
 <button id="signInTab" type="button" aria-pressed="true" aria-controls="signInPanel">تسجيل الدخول</button>
 <button id="signUpTab" class="secondary" type="button" aria-pressed="false" aria-controls="signUpPanel">إنشاء حساب جديد</button>
@@ -1849,6 +1864,14 @@ function renderCourt(){
 
 const SUPABASE_URL = "https://pwnslupnutrtdotiilic.supabase.co";
 const SUPABASE_KEY = "sb_publishable_kcluJqcu5I-5vnVrpoFqGg_2xWokB1O";
+const AUTH_LINK = new URLSearchParams(location.hash.slice(1));
+const RECOVERY_KEY = "club-password-recovery";
+let passwordRecovery = AUTH_LINK.get("type")==="recovery" && AUTH_LINK.has("access_token");
+// تبقى شاشة كلمة المرور بعد إعادة تحميل الصفحة
+try{
+  if(passwordRecovery)sessionStorage.setItem(RECOVERY_KEY,"1");
+  else passwordRecovery=sessionStorage.getItem(RECOVERY_KEY)==="1";
+}catch(e){}
 const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 const COURT_STORAGE_KEY = "threeQuartersCourt.v1";
@@ -2554,6 +2577,7 @@ $("developerSupportAdminForm").addEventListener("submit",async e=>{
 renderDeveloperSupport();
 
 async function showApp(session){
+  if(passwordRecovery)session=null;   // لا نفتح التطبيق قبل حفظ كلمة المرور الجديدة
   $("loginSection").classList.toggle("hidden",!!session);
   $("app").classList.toggle("hidden",!session);
   $("tab-navbar").classList.toggle("hidden",!session);
@@ -6476,6 +6500,83 @@ $("resetBtn").addEventListener("click",async()=>{
     confirming=false;
     mode="signin";
     layout();
+  });
+})();
+
+// =========================
+// NEW PASSWORD (رابط الاستعادة)
+// =========================
+
+(()=>{
+  const section=$("loginSection"), out=$("recoveryStatus");
+
+  function enter(){
+    passwordRecovery=true;
+    try{sessionStorage.setItem(RECOVERY_KEY,"1");}catch(e){}
+    section.classList.add("recovering");
+  }
+
+  function leave(){
+    passwordRecovery=false;
+    try{sessionStorage.removeItem(RECOVERY_KEY);}catch(e){}
+    section.classList.remove("recovering");
+    $("recoveryForm").reset();
+    status(out,"");
+  }
+
+  if(passwordRecovery)enter();
+
+  // رابط منتهي أو مستخدم من قبل
+  if(AUTH_LINK.has("error_code")){
+    status($("loginStatus"),"الرابط غير صالح أو انتهت صلاحيته. اطلب رابطًا جديدًا.","err");
+    history.replaceState(null,"",location.pathname+location.search);
+  }
+
+  db.auth.onAuthStateChange((event,session)=>{
+    if(event==="PASSWORD_RECOVERY"){
+      enter();
+      setTimeout(()=>showApp(session),0);
+    }else if(passwordRecovery&&(event==="SIGNED_OUT"||(event==="INITIAL_SESSION"&&!session))){
+      leave();
+    }
+  });
+
+  $("recoveryForm").addEventListener("submit",async e=>{
+    e.preventDefault();
+    const password=$("recoveryPassword").value;
+    if(password!==$("recoveryConfirm").value){
+      status(out,"كلمتا المرور غير متطابقتين.","err");
+      return;
+    }
+
+    const button=$("recoveryBtn");
+    button.disabled=true;
+    status(out,"جارٍ الحفظ…");
+
+    try{
+      const {error}=await db.auth.updateUser({password});
+      if(error)throw error;
+      leave();
+      const {data}=await db.auth.getSession();
+      await showApp(data.session);
+    }catch(error){
+      console.error("Password update failed:",error);
+      status(out,
+        error.code==="same_password"?"اختر كلمة مرور مختلفة عن القديمة."
+        :error.code==="weak_password"?"كلمة المرور ضعيفة. استخدم كلمة أطول تجمع حروفًا وأرقامًا."
+        :error.name==="AuthSessionMissingError"?"انتهت صلاحية رابط الاستعادة. اضغط «إلغاء» واطلب رابطًا جديدًا."
+        :"تعذر حفظ كلمة المرور. حاول مرة أخرى.","err");
+    }finally{
+      button.disabled=false;
+    }
+  });
+
+  // الإلغاء يسجل الخروج حتى لا يبقى رابط الاستعادة دخولًا مفتوحًا
+  $("recoveryCancelBtn").addEventListener("click",async()=>{
+    const {error}=await db.auth.signOut();
+    if(error){status(out,"تعذر الإلغاء. حاول مرة أخرى.","err");return;}
+    leave();
+    await showApp(null);
   });
 })();
 

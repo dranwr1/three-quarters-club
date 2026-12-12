@@ -991,8 +991,42 @@ hl-figure:not(:defined){display:none}
 </div>
 </form>
 <div id="loginStatus" class="status" role="status"></div>
+</div>
+<div id="signUpPanel" class="hidden">
+<p class="meta">جديد هنا؟ أنشئ حسابك في دقيقة وانضم لقرّاء 3/4. أقسام النادي الخاصة تظهر بعد ربط الإدارة لحسابك بعضوية.</p>
+<form id="signupForm">
+<input id="signupName" type="text" placeholder="الاسم الظاهر (اختياري)" aria-label="الاسم الظاهر" autocomplete="name" maxlength="80">
+<input id="signupEmail" type="email" placeholder="الإيميل" aria-label="الإيميل" autocomplete="email" required>
+<input id="signupPassword" type="password" placeholder="كلمة المرور (6 أحرف على الأقل)" aria-label="كلمة المرور" autocomplete="new-password" minlength="6" required>
+<div class="actions"><button id="signupBtn" type="submit">إنشاء الحساب</button></div>
+</form>
+<div id="signupStatus" class="status" role="status"></div>
+</div>
 <hr>
-<p class="meta">الحسابات تُنشأ بدعوة من إدارة النادي فقط.</p>
+<div id="otpSection">
+<h3 id="otpTitle">أو برمز على الإيميل</h3>
+<p id="otpIntro" class="meta">من غير كلمة مرور: نرسل لك رمزًا، ولو الحساب جديد ننشئه لك.</p>
+<form id="otpSendForm">
+<input id="otpEmail" type="email" placeholder="الإيميل" aria-label="الإيميل" autocomplete="email" required>
+<input id="otpName" type="text" placeholder="الاسم (اختياري، للحساب الجديد)" aria-label="الاسم الظاهر" autocomplete="name" maxlength="80">
+<div class="actions"><button id="otpSendBtn" type="submit">إرسال رمز التحقق</button></div>
+</form>
+<form id="otpVerifyForm" class="hidden" novalidate>
+<p class="meta otp-label">أدخل الرمز المرسل إلى <bdi id="otpSentTo" dir="ltr"></bdi></p>
+<div class="otp" id="otpBoxes">
+<div class="otp-group" aria-hidden="true"><div class="otp-slot"></div><div class="otp-slot"></div><div class="otp-slot"></div></div>
+<div class="otp-dash" aria-hidden="true"></div>
+<div class="otp-group" aria-hidden="true"><div class="otp-slot"></div><div class="otp-slot"></div><div class="otp-slot"></div></div>
+<input id="otpCode" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="one-time-code" spellcheck="false" aria-label="رمز التحقق المكون من 6 أرقام">
+</div>
+<div class="actions">
+<button id="otpVerifyBtn" type="submit">تأكيد الرمز</button>
+<button id="otpResendBtn" class="secondary" type="button">إعادة إرسال الرمز</button>
+<button id="otpBackBtn" class="secondary" type="button">تغيير البريد الإلكتروني</button>
+</div>
+</form>
+<div id="otpStatus" class="status" role="status"></div>
+</div>
 </div>
 </section>
 
@@ -1796,6 +1830,14 @@ function renderCourt(){
 
 const SUPABASE_URL = "https://pwnslupnutrtdotiilic.supabase.co";
 const SUPABASE_KEY = "sb_publishable_kcluJqcu5I-5vnVrpoFqGg_2xWokB1O";
+const AUTH_LINK = new URLSearchParams(location.hash.slice(1));
+const RECOVERY_KEY = "club-password-recovery";
+let passwordRecovery = AUTH_LINK.get("type")==="recovery" && AUTH_LINK.has("access_token");
+// تبقى شاشة كلمة المرور بعد إعادة تحميل الصفحة
+try{
+  if(passwordRecovery)sessionStorage.setItem(RECOVERY_KEY,"1");
+  else passwordRecovery=sessionStorage.getItem(RECOVERY_KEY)==="1";
+}catch(e){}
 const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 const COURT_STORAGE_KEY = "threeQuartersCourt.v1";
@@ -2501,6 +2543,7 @@ $("developerSupportAdminForm").addEventListener("submit",async e=>{
 renderDeveloperSupport();
 
 async function showApp(session){
+  if(passwordRecovery)session=null;   // لا نفتح التطبيق قبل حفظ كلمة المرور الجديدة
   $("loginSection").classList.toggle("hidden",!!session);
   $("app").classList.toggle("hidden",!session);
   $("tab-navbar").classList.toggle("hidden",!session);
@@ -6107,6 +6150,401 @@ $("resetBtn").addEventListener("click",async()=>{
     status($("loginStatus"),"تعذر إرسال الرابط: "+err.message,"err");
   }
 });
+
+// =========================
+// EMAIL OTP (دخول وتسجيل برمز)
+// =========================
+
+(()=>{
+  const LENGTH=6, COOLDOWN=60000;
+  const input=$("otpCode"), boxes=$("otpBoxes"), note=$("otpStatus");
+  const slots=[...boxes.querySelectorAll(".otp-slot")];
+  const sentAt=new Map();          // email -> وقت آخر إرسال
+  let email="", timer=0, sending=false, verifying=false, attempt=0, lastTried="";
+  let confirming=false, mode="signin", signingUp=false;   // confirming: تأكيد حساب أُنشئ بكلمة مرور
+  const OTP_TITLE=$("otpTitle").textContent;
+
+  // التبديل بين الدخول وإنشاء الحساب، مع إخفائهما أثناء تأكيد البريد
+  function layout(){
+    $("authTabs").classList.toggle("hidden",confirming);
+    $("signInPanel").classList.toggle("hidden",confirming||mode!=="signin");
+    $("signUpPanel").classList.toggle("hidden",confirming||mode!=="signup");
+    for(const [id,value] of [["signInTab","signin"],["signUpTab","signup"]]){
+      $(id).setAttribute("aria-pressed",String(mode===value));
+      $(id).classList.toggle("secondary",mode!==value);
+    }
+    $("otpTitle").textContent=confirming?"تأكيد البريد الإلكتروني":OTP_TITLE;
+    $("otpIntro").classList.toggle("hidden",confirming);
+  }
+
+  function setMode(next){
+    const from=mode==="signup"?$("signupEmail"):$("loginEmail");
+    mode=next;
+    const to=mode==="signup"?$("signupEmail"):$("loginEmail");
+    if(!to.value)to.value=from.value;
+    layout();
+  }
+
+  function signupError(error){
+    const code=error?.code||"";
+    if(code==="user_already_exists"||code==="email_exists")return "هذا البريد مسجل بالفعل. استخدم «تسجيل الدخول» أو «نسيت كلمة المرور؟».";
+    if(code==="weak_password")return "كلمة المرور ضعيفة. استخدم كلمة أطول تجمع حروفًا وأرقامًا.";
+    if(code==="unexpected_failure"&&/email/i.test(error.message||""))return "تعذر إرسال رسالة التأكيد من خدمة البريد. تواصل مع إدارة النادي.";
+    return arabicError(error);
+  }
+
+  async function signUp(){
+    if(signingUp)return;
+    const target=$("signupEmail").value.trim().toLowerCase();
+    const password=$("signupPassword").value;
+    const name=$("signupName").value.trim();
+    const out=$("signupStatus");
+
+    signingUp=true;
+    $("signupBtn").disabled=true;
+    status(out,"جارٍ إنشاء الحساب…");
+
+    try{
+      const options={emailRedirectTo:location.origin+location.pathname};
+      if(name)options.data={full_name:name};
+      const {data,error}=await db.auth.signUp({email:target,password,options});
+      if(error)throw error;
+      $("signupPassword").value="";
+
+      // التفعيل بالبريد متوقف: الجلسة جاهزة ومستمع onAuthStateChange يفتح التطبيق
+      if(data.session){status(out,"تم إنشاء الحساب ✓","ok");return;}
+
+      status(out,"");
+      email=target;
+      confirming=true;
+      sentAt.set(email,Date.now());
+      clearCode();
+      layout();
+      showStep(true);
+      // صيغة محايدة: Supabase لا يكشف إن كان البريد مسجلًا من قبل
+      status(note,"أرسلنا رسالة تأكيد إلى بريدك: افتح الرابط الذي فيها أو اكتب الرمز المكون من 6 أرقام هنا. لو عندك حساب بالفعل، استخدم تسجيل الدخول.","ok");
+    }catch(error){
+      console.error("Sign up failed:",error);
+      status(out,signupError(error),"err");
+    }finally{
+      signingUp=false;
+      $("signupBtn").disabled=false;
+    }
+  }
+
+  // أرقام فقط، مع قبول الأرقام العربية والفارسية
+  const digits=text=>text
+    .replace(/[٠-٩]/g,d=>d.charCodeAt(0)-0x660)
+    .replace(/[۰-۹]/g,d=>d.charCodeAt(0)-0x6F0)
+    .replace(/\D/g,"");
+
+  function render(){
+    const value=input.value;
+    const focused=document.activeElement===input;
+    const active=Math.min(input.selectionStart??value.length,LENGTH-1);
+    slots.forEach((slot,i)=>{
+      slot.textContent=value[i]||"";
+      slot.classList.toggle("active",focused&&i===active);
+    });
+  }
+
+  // الخانة المملوءة تتحدد كلها، فالكتابة تستبدلها
+  function select(index){
+    const length=input.value.length;
+    const i=Math.max(0,Math.min(index,length,LENGTH-1));
+    input.setSelectionRange(i,i<length?i+1:i);
+    render();
+  }
+
+  function setInvalid(on){
+    boxes.classList.toggle("invalid",on);
+    input.setAttribute("aria-invalid",String(on));
+  }
+
+  function clearCode(){
+    input.value="";
+    lastTried="";
+    setInvalid(false);
+    render();
+  }
+
+  function arabicError(error){
+    const code=error?.code||"";
+    if(code.startsWith("over_")||error?.status===429)return "محاولات كثيرة خلال وقت قصير. انتظر قليلًا ثم حاول مرة أخرى.";
+    if(code==="otp_expired")return "الرمز غير صحيح أو انتهت صلاحيته. عدّل الرمز أو اطلب رمزًا جديدًا.";
+    if(code==="signup_disabled"||code==="otp_disabled")return "إنشاء الحسابات الجديدة غير مفعّل حاليًا. تواصل مع إدارة النادي.";
+    if(code==="email_address_not_authorized")return "خدمة البريد غير مهيأة للإرسال إلى هذا العنوان بعد. تواصل مع إدارة النادي.";
+    if(code==="email_address_invalid"||code==="validation_failed")return "تأكد من كتابة البريد الإلكتروني بشكل صحيح.";
+    return "تعذر إتمام الطلب. تأكد من الاتصال وحاول مرة أخرى.";
+  }
+
+  function tick(){
+    const left=Math.ceil(((sentAt.get(email)||0)+COOLDOWN-Date.now())/1000);
+    const button=$("otpResendBtn");
+    button.disabled=left>0||sending;
+    button.textContent=left>0?`إعادة إرسال الرمز (${left})`:"إعادة إرسال الرمز";
+    if(left<=0){clearInterval(timer);timer=0;}
+  }
+
+  function showStep(verify){
+    $("otpSendForm").classList.toggle("hidden",verify);
+    $("otpVerifyForm").classList.toggle("hidden",!verify);
+    clearInterval(timer);
+    timer=0;
+    if(verify){
+      $("otpSentTo").textContent=email;
+      timer=setInterval(tick,500);
+      tick();
+      input.focus();
+      render();
+    }
+  }
+
+  async function send(resend){
+    if(sending||verifying)return;
+    const target=resend?email:$("otpEmail").value.trim().toLowerCase();
+    if(!target)return;
+
+    // رمز أُرسل لنفس البريد قبل أقل من دقيقة: نرجع لخطوة الإدخال دون إرسال جديد
+    if(Date.now()-(sentAt.get(target)||0)<COOLDOWN){
+      email=target;
+      clearCode();
+      showStep(true);
+      status(note,"استخدم الرمز الذي أرسلناه منذ قليل.");
+      return;
+    }
+
+    sending=true;
+    const current=++attempt;
+    $("otpSendBtn").disabled=true;
+    $("otpResendBtn").disabled=true;
+    status(note,"جارٍ إرسال الرمز…");
+
+    try{
+      const options={shouldCreateUser:true};
+      const name=$("otpName").value.trim();
+      if(name)options.data={full_name:name};
+
+      const {error}=resend&&confirming
+        ?await db.auth.resend({type:"signup",email:target,options:{emailRedirectTo:location.origin+location.pathname}})
+        :await db.auth.signInWithOtp({email:target,options});
+      if(error)throw error;
+      if(current!==attempt)return;
+
+      email=target;
+      sentAt.set(email,Date.now());
+      clearCode();
+      showStep(true);
+      status(note,"تم إرسال رمز التحقق المكون من 6 أرقام إلى بريدك الإلكتروني","ok");
+    }catch(error){
+      console.error("OTP send failed:",error);
+      if(current===attempt)status(note,arabicError(error),"err");
+    }finally{
+      sending=false;
+      $("otpSendBtn").disabled=false;
+      if(timer)tick();
+      else $("otpResendBtn").disabled=false;
+    }
+  }
+
+  async function verify(){
+    if(verifying||sending)return;
+    const token=input.value;
+    if(token.length!==LENGTH){
+      setInvalid(true);
+      status(note,"أدخل الأرقام الستة كاملة.","err");
+      input.focus();
+      return;
+    }
+
+    verifying=true;
+    lastTried=token;
+    const current=++attempt;
+    input.readOnly=true;
+    $("otpVerifyBtn").disabled=true;
+    status(note,"جارٍ التحقق من الرمز…");
+
+    try{
+      const {error}=await db.auth.verifyOtp({email,token,type:"email"});
+      if(error)throw error;
+      // مستمع onAuthStateChange الحالي هو الذي يفتح التطبيق
+      if(current===attempt)status(note,"تم تسجيل الدخول بنجاح ✓","ok");
+    }catch(error){
+      console.error("OTP verify failed:",error);
+      if(current!==attempt)return;
+      setInvalid(true);
+      status(note,arabicError(error),"err");
+      input.focus();
+      input.select();
+      render();
+    }finally{
+      verifying=false;
+      input.readOnly=false;
+      $("otpVerifyBtn").disabled=false;
+    }
+  }
+
+  // إرسال تلقائي عند اكتمال الأرقام
+  function changed(){
+    setInvalid(false);
+    render();
+    if(input.value.length<LENGTH)lastTried="";
+    else if(input.value!==lastTried)verify();
+  }
+
+  input.addEventListener("beforeinput",e=>{
+    if(e.inputType==="insertText"&&e.data&&!digits(e.data))e.preventDefault();
+  });
+
+  input.addEventListener("input",()=>{
+    const raw=input.value;
+    const clean=digits(raw).slice(0,LENGTH);
+    if(clean!==raw){
+      const caret=digits(raw.slice(0,input.selectionStart)).length;
+      input.value=clean;
+      input.setSelectionRange(caret,caret);
+    }
+    select(input.selectionStart);
+    changed();
+  });
+
+  input.addEventListener("paste",e=>{
+    e.preventDefault();
+    if(input.readOnly)return;
+    const text=digits(e.clipboardData.getData("text"));
+    if(!text)return;
+    const {value,selectionStart:start,selectionEnd:end}=input;
+    const full=text.length>=LENGTH;
+    input.value=(full?text:value.slice(0,start)+text+value.slice(end)).slice(0,LENGTH);
+    select(full?LENGTH:start+text.length);
+    changed();
+  });
+
+  input.addEventListener("keydown",e=>{
+    if(e.altKey||e.ctrlKey||e.metaKey||e.shiftKey)return;
+    const to={ArrowLeft:input.selectionStart-1,ArrowRight:input.selectionStart+1,Home:0,End:LENGTH}[e.key];
+    if(to===undefined)return;
+    e.preventDefault();
+    select(to);
+  });
+
+  input.addEventListener("click",e=>{
+    if(!e.detail)return;
+    const hit=slots.findIndex(slot=>e.clientX<=slot.getBoundingClientRect().right);
+    select(hit<0?LENGTH:hit);
+  });
+
+  input.addEventListener("focus",()=>select(input.value.length));
+  input.addEventListener("blur",render);
+
+  $("signInTab").addEventListener("click",()=>setMode("signin"));
+  $("signUpTab").addEventListener("click",()=>setMode("signup"));
+  $("signupForm").addEventListener("submit",e=>{e.preventDefault();signUp();});
+  $("otpSendForm").addEventListener("submit",e=>{e.preventDefault();send(false);});
+  $("otpVerifyForm").addEventListener("submit",e=>{e.preventDefault();verify();});
+  $("otpResendBtn").addEventListener("click",()=>send(true));
+  $("otpBackBtn").addEventListener("click",()=>{
+    attempt++;
+    clearCode();
+    showStep(false);
+    status(note,"");
+    if(confirming){confirming=false;layout();$("signupEmail").focus();}
+    else $("otpEmail").focus();
+  });
+
+  // بعد الدخول بأي طريقة: نعيد النموذج لحالته الأولى
+  db.auth.onAuthStateChange((event,session)=>{
+    if(!session||event!=="SIGNED_IN")return;
+    attempt++;
+    sentAt.clear();
+    clearCode();
+    showStep(false);
+    $("otpSendForm").reset();
+    $("signupForm").reset();
+    status($("signupStatus"),"");
+    status(note,"");
+    confirming=false;
+    mode="signin";
+    layout();
+  });
+})();
+
+// =========================
+// NEW PASSWORD (رابط الاستعادة)
+// =========================
+
+(()=>{
+  const section=$("loginSection"), out=$("recoveryStatus");
+
+  function enter(){
+    passwordRecovery=true;
+    try{sessionStorage.setItem(RECOVERY_KEY,"1");}catch(e){}
+    section.classList.add("recovering");
+  }
+
+  function leave(){
+    passwordRecovery=false;
+    try{sessionStorage.removeItem(RECOVERY_KEY);}catch(e){}
+    section.classList.remove("recovering");
+    $("recoveryForm").reset();
+    status(out,"");
+  }
+
+  if(passwordRecovery)enter();
+
+  // رابط منتهي أو مستخدم من قبل
+  if(AUTH_LINK.has("error_code")){
+    status($("loginStatus"),"الرابط غير صالح أو انتهت صلاحيته. اطلب رابطًا جديدًا.","err");
+    history.replaceState(null,"",location.pathname+location.search);
+  }
+
+  db.auth.onAuthStateChange((event,session)=>{
+    if(event==="PASSWORD_RECOVERY"){
+      enter();
+      setTimeout(()=>showApp(session),0);
+    }else if(passwordRecovery&&(event==="SIGNED_OUT"||(event==="INITIAL_SESSION"&&!session))){
+      leave();
+    }
+  });
+
+  $("recoveryForm").addEventListener("submit",async e=>{
+    e.preventDefault();
+    const password=$("recoveryPassword").value;
+    if(password!==$("recoveryConfirm").value){
+      status(out,"كلمتا المرور غير متطابقتين.","err");
+      return;
+    }
+
+    const button=$("recoveryBtn");
+    button.disabled=true;
+    status(out,"جارٍ الحفظ…");
+
+    try{
+      const {error}=await db.auth.updateUser({password});
+      if(error)throw error;
+      leave();
+      const {data}=await db.auth.getSession();
+      await showApp(data.session);
+    }catch(error){
+      console.error("Password update failed:",error);
+      status(out,
+        error.code==="same_password"?"اختر كلمة مرور مختلفة عن القديمة."
+        :error.code==="weak_password"?"كلمة المرور ضعيفة. استخدم كلمة أطول تجمع حروفًا وأرقامًا."
+        :error.name==="AuthSessionMissingError"?"انتهت صلاحية رابط الاستعادة. اضغط «إلغاء» واطلب رابطًا جديدًا."
+        :"تعذر حفظ كلمة المرور. حاول مرة أخرى.","err");
+    }finally{
+      button.disabled=false;
+    }
+  });
+
+  // الإلغاء يسجل الخروج حتى لا يبقى رابط الاستعادة دخولًا مفتوحًا
+  $("recoveryCancelBtn").addEventListener("click",async()=>{
+    const {error}=await db.auth.signOut();
+    if(error){status(out,"تعذر الإلغاء. حاول مرة أخرى.","err");return;}
+    leave();
+    await showApp(null);
+  });
+})();
 
 // =========================
 // LOGOUT

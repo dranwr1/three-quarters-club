@@ -77,6 +77,43 @@ button:disabled{opacity:.55;cursor:not-allowed}
 .points-value{color:var(--gold);font-weight:800;white-space:nowrap}
 .admin-box{border:1px dashed var(--gold);border-radius:14px;padding:15px;margin-top:15px}
 .admin-box h3{color:var(--gold);margin-top:0}
+.developer-support-card{grid-column:1/-1;display:grid;gap:14px;min-width:0}
+.developer-support-card>.head{margin-bottom:0}
+.developer-support-card>.head h2{color:var(--gold);font-size:clamp(21px,3vw,28px)}
+.developer-support-credit{margin:0;color:var(--text-main);overflow-wrap:anywhere}
+.developer-support-links{display:flex;flex-wrap:wrap;gap:8px;min-width:0}
+.developer-support-link{display:inline-flex;align-items:center;max-width:100%;min-height:40px;padding:6px 13px;border:1px solid color-mix(in srgb,var(--accent-color) 48%,var(--line));border-radius:999px;background:var(--accent-glow);color:var(--accent-color);font-weight:700;text-decoration:none;overflow-wrap:anywhere}
+.developer-support-link:hover{background:color-mix(in srgb,var(--accent-glow) 70%,var(--bg-card));text-decoration:underline}
+.developer-support-block{display:grid;gap:10px;padding-top:14px;border-top:1px solid var(--line);min-width:0}
+.developer-support-block h3{margin:0;color:var(--gold)}
+.developer-support-methods{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:10px;min-width:0}
+.developer-support-method{display:grid;align-content:start;gap:8px;min-width:0;padding:13px;border:1px solid var(--line);border-radius:14px;background:var(--bg-primary)}
+.developer-support-method h4{margin:0;color:var(--gold);overflow-wrap:anywhere}
+.developer-support-value{margin:0;font-weight:700;overflow-wrap:anywhere;word-break:break-word}
+.developer-support-value a{color:var(--text-main);text-decoration:underline;text-decoration-color:var(--accent-color);text-underline-offset:3px}
+.developer-support-note{margin:0;color:var(--text-muted);font-size:13px;overflow-wrap:anywhere}
+.developer-support-copy{justify-self:start;min-height:40px;padding:7px 12px}
+.developer-support-admin{min-width:0}
+.developer-support-admin-toggle{max-width:100%;white-space:normal;text-align:start}
+.developer-support-admin-panel{display:grid;gap:12px;margin-top:12px;min-width:0}
+.developer-support-admin-form{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;min-width:0}
+.developer-support-admin-form textarea{grid-column:auto;min-width:0}
+.developer-support-editor-group{display:grid;gap:9px;min-width:0}
+.developer-support-editor-group h4{margin:0;color:var(--gold)}
+.developer-support-editor-list{display:grid;gap:9px;min-width:0}
+.developer-support-editor-row{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.4fr) minmax(0,1fr) auto;align-items:end;gap:9px;min-width:0;padding:11px;border:1px solid var(--line);border-radius:12px;background:var(--bg-card)}
+.developer-support-contact-row{grid-template-columns:minmax(0,.8fr) minmax(0,1.6fr) auto}
+.developer-support-editor-row label{display:grid;gap:4px;min-width:0;color:var(--text-muted);font-size:12px}
+.developer-support-editor-row input,.developer-support-editor-row textarea{min-width:0;padding:8px}
+.developer-support-active{display:flex!important;align-items:center;gap:7px;min-height:42px;white-space:normal}
+.developer-support-active input{width:auto;flex:0 0 auto;accent-color:var(--accent-color)}
+.developer-support-remove{background:transparent;color:var(--error-color);border-color:var(--error-color);white-space:nowrap}
+.developer-support-admin-actions{display:flex;flex-wrap:wrap;gap:8px}
+.developer-support-status{margin:0}
+@media(max-width:700px){
+ .developer-support-editor-row,.developer-support-contact-row{grid-template-columns:minmax(0,1fr)}
+ .developer-support-active{min-height:38px}
+}
 .admin-member-list{display:grid;gap:10px}
 .admin-member-row{display:grid;gap:10px;padding:13px;border:1px solid var(--line);border-radius:14px;background:var(--bg-card)}
 .admin-member-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
@@ -936,6 +973,45 @@ header .theme-toggle{
 </div>
 </div>
 <div class="panel quote">«الكتاب باب…<br>والنقاش هو الرحلة»<br><span class="meta">فلسفة الأرباع الثلاثة</span></div>
+<article class="panel developer-support-card" aria-labelledby="developerSupportHeading">
+<div class="head"><h2 id="developerSupportHeading">المطورون ودعم تطوير الموقع</h2></div>
+<p id="developerSupportCredit" class="developer-support-credit">تم تطوير هذا الموقع من خلال فريق عمل دكتور أنور</p>
+<div id="developerSupportLinks" class="developer-support-links" aria-label="روابط التواصل">
+<a class="developer-support-link" href="https://www.instagram.com/" target="_blank" rel="noopener noreferrer">Instagram</a>
+</div>
+<div class="developer-support-block">
+<h3>دعم تطوير الموقع</h3>
+<div id="developerSupportMethods" class="developer-support-methods">
+<p class="meta">لم تُضف وسائل دعم بعد.</p>
+</div>
+</div>
+<p id="developerSupportLoadStatus" class="status developer-support-status" role="status" aria-live="polite"></p>
+<div id="developerSupportAdmin" class="admin-box developer-support-admin hidden">
+<button id="developerSupportAdminToggle" class="secondary developer-support-admin-toggle" type="button" aria-controls="developerSupportAdminPanel" aria-expanded="false">إدارة قسم المطورين والدعم</button>
+<div id="developerSupportAdminPanel" class="developer-support-admin-panel" hidden>
+<p class="small-note">تظهر هذه اللوحة لمدير النادي فقط. تحديث البيانات ينشرها مباشرة في بطاقة المطورين والدعم.</p>
+<form id="developerSupportAdminForm" class="developer-support-admin-form">
+<label class="meta" for="developerSupportCreditInput">نص تعريف المطورين
+<textarea id="developerSupportCreditInput" maxlength="240" rows="2" required></textarea>
+</label>
+<div class="developer-support-editor-group">
+<h4>روابط التواصل</h4>
+<div id="developerContactEditor" class="developer-support-editor-list"></div>
+<button id="addDeveloperContactButton" class="secondary" type="button">＋ إضافة رابط</button>
+</div>
+<div class="developer-support-editor-group">
+<h4>وسائل الدعم والدفع</h4>
+<div id="developerMethodEditor" class="developer-support-editor-list"></div>
+<button id="addDeveloperMethodButton" class="secondary" type="button">＋ إضافة وسيلة دعم</button>
+</div>
+<div class="developer-support-admin-actions">
+<button id="saveDeveloperSupportButton" type="submit">حفظ ونشر التعديلات</button>
+</div>
+</form>
+<p id="developerSupportAdminStatus" class="status developer-support-status" role="status" aria-live="polite"></p>
+</div>
+</div>
+</article>
 </section>
 
 <section id="books" class="club-section" role="tabpanel" aria-labelledby="tab-books" tabindex="0">

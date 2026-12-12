@@ -187,12 +187,14 @@ hr{border:0;border-top:1px solid var(--line);margin:22px 0}
 
 /* Club app refresh */
 body{background:radial-gradient(ellipse at 50% -20%,var(--accent-glow),transparent 52%),var(--bg-primary)}
+:root{--hero-scrim:linear-gradient(112deg,rgba(13,17,23,.54),rgba(17,20,26,.42) 50%,rgba(17,18,22,.58)),radial-gradient(ellipse at center,rgba(10,12,16,.22),transparent 72%)}
+[data-theme="light"]{--hero-scrim:linear-gradient(112deg,rgba(37,32,27,.56),rgba(40,34,28,.44) 50%,rgba(34,31,28,.60)),radial-gradient(ellipse at center,rgba(22,20,18,.20),transparent 72%)}
 header{
+ display:grid;align-items:center;min-height:clamp(228px,20vw,270px);
  width:min(calc(100% - 1rem),1280px);min-width:0;margin:.5rem auto .75rem;
  padding:3.75rem 1rem 1.35rem;border:1px solid rgba(220,225,235,.12);border-radius:22px;
  background-image:
-  linear-gradient(140deg,rgba(17,20,27,.76),rgba(17,20,26,.58)),
-  linear-gradient(0deg,rgba(154,116,53,.2),rgba(37,53,82,.2)),
+  var(--hero-scrim),
   url("./assets/images/hero-cover.jpg");
  background-position:center;background-size:cover;background-repeat:no-repeat;
  color:#f3efe3;box-shadow:0 12px 36px rgba(5,8,14,.18)
@@ -204,9 +206,9 @@ header .logo{
 }
 header h1{max-width:100%;color:#f2d594;font-size:clamp(1.9rem,7vw,3.25rem);line-height:1.35}
 header .tagline{max-width:100%;margin:5px 0 0;color:#d3d7df;line-height:1.65}
-header .theme-toggle{top:12px;inset-inline-start:12px;padding:6px 10px;font-size:12px}
+header .theme-toggle{top:12px;inset-inline-start:12px;padding:6px 10px;border-color:rgba(235,230,218,.35);background:rgba(19,22,27,.48);color:#f3efe3;font-size:12px;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
 @media(max-width:650px){
- header{padding:3.55rem .85rem 1.15rem;border-radius:19px}
+ header{min-height:228px;padding:3.55rem .85rem 1.15rem;border-radius:19px}
  header .logo{width:60px;height:60px}
  header h1{font-size:clamp(1.75rem,8vw,2.4rem)}
  .section-cover{height:170px}
@@ -808,15 +810,14 @@ header .theme-toggle{
 [data-theme="light"] header{
  border-color:rgba(231,220,199,.24);
  background-image:
-  linear-gradient(140deg,rgba(31,32,34,.72),rgba(29,31,34,.54)),
-  linear-gradient(0deg,rgba(154,116,53,.18),rgba(37,53,82,.18)),
+  var(--hero-scrim),
   url("./assets/images/hero-cover.jpg");
  background-position:center;background-size:cover;background-repeat:no-repeat;
  box-shadow:0 10px 30px rgba(67,58,43,.13)
 }
 [data-theme="light"] header .logo{background:rgba(205,180,119,.16)}
 [data-theme="light"] header .theme-toggle{
- border-color:rgba(235,230,218,.28);background:rgba(255,255,255,.12)
+ border-color:rgba(235,230,218,.42);background:rgba(39,34,29,.48);color:#fff8e9
 }
 @media(min-width:900px){
  #app>.topbar{width:fit-content;max-width:100%;margin-inline:auto;gap:clamp(18px,2vw,28px)}

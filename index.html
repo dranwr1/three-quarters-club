@@ -15,6 +15,16 @@
 <link rel="icon" type="image/png" href="apple-touch-icon.png">
 <link href="https://fonts.googleapis.com/css2?family=Aref+Ruqaa:wght@400;700&family=Amiri:wght@700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="assets/vendor/hairline-figures.js"></script>
+<script>
+/* <hl-padlock>: قفل Hairline في شاشة الدخول */
+if(window.Hairline&&window.customElements){
+  customElements.define("hl-padlock",class extends HTMLElement{
+    connectedCallback(){this.figure=window.Hairline.padlock(this,{label:"رسم قفل"});}
+    disconnectedCallback(){this.figure?.destroy();}
+  });
+}
+</script>
 <style>
 :root{color-scheme:dark;--bg-primary:#191c22;--bg-card:#242932;--bg-card-hover:#2d333d;--text-primary:#e8e4da;--text-secondary:#b5b8bf;--accent-glow:rgba(205,180,119,.14);--radius:14px;--text-main:var(--text-primary);--text-muted:var(--text-secondary);--muted-green:var(--text-muted);--accent-color:#cdb477;--button-text:#2c291f;--error-color:#f0a097;--border-color:#3b424d;--line:var(--border-color);--muted:var(--text-muted);--bg:var(--bg-primary);--panel:var(--bg-card);--gold:var(--accent-color);--cream:var(--text-primary);--accent:var(--accent-color);--bg-secondary:var(--bg-card)}
 [data-theme="light"]{color-scheme:light;--bg-primary:#f5f0e5;--bg-card:#fffdf7;--bg-card-hover:#eee7d7;--text-primary:#292b25;--text-secondary:#5d6256;--accent-color:#35634b;--accent-glow:rgba(53,99,75,.13);--button-text:#fffdf7;--error-color:#a43b30;--border-color:#d8d1c2}
@@ -914,6 +924,8 @@ header .theme-toggle{
 .otp.invalid .otp-slot{border-color:var(--error-color)}
 @keyframes otp-blink{50%{opacity:0}}
 @media (forced-colors:active){.otp-slot.active{outline:2px solid Highlight}}
+hl-padlock{display:block;width:min(100%,200px);margin:0 auto;aspect-ratio:5/4;--hairline-plate:var(--bg-card);--hairline-hi:var(--accent-color);--hairline-edge:var(--text-muted);--hairline-mid:color-mix(in srgb,var(--text-muted) 60%,var(--bg-card));--hairline-lo:var(--border-color)}
+hl-padlock:not(:defined){display:none}
 </style>
 </head>
 <body>
@@ -981,6 +993,7 @@ header .theme-toggle{
 </section>
 <div class="panel" style="max-width:520px;margin:25px auto">
 <div class="section-cover"><h2 class="section-cover-title">دخول أعضاء النادي</h2></div>
+<hl-padlock></hl-padlock>
 <p class="meta">سجل دخولك لمتابعة مكتبة النادي والمشاركة في أنشطته.</p>
 <form id="loginForm">
 <input id="loginEmail" type="email" placeholder="الإيميل" autocomplete="username" required>

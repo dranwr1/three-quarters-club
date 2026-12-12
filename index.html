@@ -13,7 +13,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" href="apple-touch-icon.png">
-<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Aref+Ruqaa:wght@400;700&family=Amiri:wght@700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 :root{color-scheme:dark;--bg-primary:#191c22;--bg-card:#242932;--bg-card-hover:#2d333d;--text-primary:#e8e4da;--text-secondary:#b5b8bf;--accent-glow:rgba(205,180,119,.14);--radius:14px;--text-main:var(--text-primary);--text-muted:var(--text-secondary);--muted-green:var(--text-muted);--accent-color:#cdb477;--button-text:#2c291f;--error-color:#f0a097;--border-color:#3b424d;--line:var(--border-color);--muted:var(--text-muted);--bg:var(--bg-primary);--panel:var(--bg-card);--gold:var(--accent-color);--cream:var(--text-primary);--accent:var(--accent-color);--bg-secondary:var(--bg-card)}
@@ -41,7 +41,6 @@ section{margin:25px 0;scroll-margin-top:85px}
 .hero{display:grid;grid-template-columns:1.2fr .8fr;gap:14px}
 .hero p,.rules li{color:var(--muted);line-height:1.9}
 .quote{text-align:center;align-self:center;font:700 24px Amiri;color:var(--gold)}
-.design-preview{width:100%;max-height:350px;object-fit:cover;object-position:top;border-radius:13px;border:1px solid var(--line);display:block;margin-top:14px}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:13px;min-width:0}
 .grid-sections{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:1.5rem;margin-bottom:2rem}
 .search-container{margin-bottom:1.5rem}
@@ -162,13 +161,27 @@ button:disabled{opacity:.55;cursor:not-allowed}
 .club-section{display:none}
 .club-section.active{display:block}
 .club-section.active.hero{display:grid}
-:root{--section-cover-overlay:linear-gradient(110deg,rgba(17,20,27,.48),rgba(17,20,27,.12) 58%,rgba(17,20,27,.34))}
-[data-theme="light"]{--section-cover-overlay:linear-gradient(110deg,rgba(31,35,38,.36),rgba(31,35,38,.08) 58%,rgba(31,35,38,.24))}
-.section-cover{width:100%;min-width:0;height:220px;margin:0 0 18px;border-radius:16px;background-position:center;background-size:cover;background-repeat:no-repeat}
+:root{--section-cover-overlay:linear-gradient(112deg,rgba(13,17,23,.68),rgba(17,21,28,.32) 48%,rgba(13,17,22,.58)),linear-gradient(0deg,rgba(10,12,16,.22),transparent 75%)}
+[data-theme="light"]{--section-cover-overlay:linear-gradient(112deg,rgba(39,34,29,.66),rgba(43,37,31,.34) 48%,rgba(35,32,29,.58)),linear-gradient(0deg,rgba(23,21,18,.20),transparent 75%)}
+.section-cover{display:flex;align-items:flex-end;justify-content:flex-start;position:relative;isolation:isolate;overflow:hidden;width:100%;min-width:0;min-height:clamp(170px,19vw,230px);margin:0 0 18px;padding:clamp(18px,3.8vw,36px);border-radius:16px;background-position:center;background-size:cover;background-repeat:no-repeat;color:#f8eed8}
+.section-cover-title{max-width:100%;min-width:0;margin:0;color:#f8eed8;font-family:"Aref Ruqaa","Amiri",serif;font-size:clamp(1.95rem,4.6vw,3.55rem);font-weight:700;line-height:1.5;text-shadow:0 2px 16px rgba(0,0,0,.4);overflow-wrap:anywhere;text-wrap:balance}
+#about .section-cover{background-image:var(--section-cover-overlay),url("./assets/images/about-cover.jpg")}
+#loginSection .section-cover{background-image:var(--section-cover-overlay),url("./assets/images/login-cover.jpg")}
 #books .section-cover{background-image:var(--section-cover-overlay),url("./assets/images/library-cover.jpg")}
-#journey .section-cover{background-image:var(--section-cover-overlay),url("./assets/images/journey-cover.jpg")}
+#reading-meter .section-cover{background-image:var(--section-cover-overlay),url("./assets/images/reading-meter-cover.jpg")}
+#margin-notes .section-cover{background-image:var(--section-cover-overlay),url("./assets/images/margin-notes-cover.jpg")}
 #book-roulette .section-cover{background-image:var(--section-cover-overlay),url("./assets/images/roulette-cover.jpg")}
+#journey .section-cover{background-image:var(--section-cover-overlay),url("./assets/images/journey-cover.jpg")}
+#ai-agent .section-cover{background-image:var(--section-cover-overlay),url("./assets/images/ai-agent-cover.jpg")}
+#roles .section-cover{background-image:var(--section-cover-overlay),url("./assets/images/roles-cover.jpg")}
+#court .section-cover{background-image:var(--section-cover-overlay),url("./assets/images/court-cover.jpg")}
+#add .section-cover{background-image:var(--section-cover-overlay),url("./assets/images/add-cover.jpg")}
+#points .section-cover{background-image:var(--section-cover-overlay),url("./assets/images/points-cover.jpg")}
 #members .section-cover{background-image:var(--section-cover-overlay),url("./assets/images/members-cover.jpg")}
+#member-profiles .section-cover{background-image:var(--section-cover-overlay),url("./assets/images/member-profiles-cover.jpg")}
+#profile .section-cover{background-image:var(--section-cover-overlay),url("./assets/images/profile-cover.jpg")}
+#settings .section-cover{background-image:var(--section-cover-overlay),url("./assets/images/settings-cover.jpg")}
+#rules .section-cover{background-image:var(--section-cover-overlay),url("./assets/images/rules-cover.jpg")}
 h1,h2,h3,h4,h5,h6{color:var(--text-main);font-weight:700}
 p,li{color:var(--text-main);line-height:1.8}
 span{color:var(--text-main);line-height:1.6}
@@ -179,7 +192,6 @@ hr{border:0;border-top:1px solid var(--line);margin:22px 0}
  .hero{grid-template-columns:1fr}
  .court-layout{grid-template-columns:1fr}
  .quote{padding:12px}
- .design-preview{max-height:280px}
  .reading-meter{gap:4px}
  .reading-quarter{min-height:100px;padding:8px}
  .reading-quarter-label{font-size:11px}
@@ -204,14 +216,15 @@ header .logo{
  width:64px;height:64px;margin-bottom:8px;border-color:#c49c58;
  background:rgba(193,151,82,.12);color:#e4c47f;box-shadow:0 8px 26px rgba(5,8,14,.22)
 }
-header h1{max-width:100%;color:#f2d594;font-size:clamp(1.9rem,7vw,3.25rem);line-height:1.35}
+header h1{max-width:100%;color:#f2d594;font-family:"Aref Ruqaa","Amiri",serif;font-size:clamp(1.9rem,7vw,3.25rem);line-height:1.35}
 header .tagline{max-width:100%;margin:5px 0 0;color:#d3d7df;line-height:1.65}
 header .theme-toggle{top:12px;inset-inline-start:12px;padding:6px 10px;border-color:rgba(235,230,218,.35);background:rgba(19,22,27,.48);color:#f3efe3;font-size:12px;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
 @media(max-width:650px){
  header{min-height:228px;padding:3.55rem .85rem 1.15rem;border-radius:19px}
  header .logo{width:60px;height:60px}
  header h1{font-size:clamp(1.75rem,8vw,2.4rem)}
- .section-cover{height:170px}
+ .section-cover{min-height:160px;padding:20px;border-radius:14px}
+ .section-cover-title{font-size:clamp(1.75rem,7vw,2.45rem);line-height:1.42}
 }
 main.container{padding-top:1rem}
 #tab-navbar{
@@ -888,7 +901,7 @@ header .theme-toggle{
 <p>نادي قراءة صغير يجمع ثلاثة عقول ورفوفًا كبيرة من الأسئلة. نقرأ لنفهم، ونتناقش لنختلف بأدب، ونضحك كي لا تتحول الثقافة إلى محاضرة.</p>
 </section>
 <div class="panel" style="max-width:520px;margin:25px auto">
-<div class="head"><h2>🔐 دخول أعضاء النادي</h2></div>
+<div class="section-cover"><h2 class="section-cover-title">دخول أعضاء النادي</h2></div>
 <p class="meta">سجل دخولك لمتابعة مكتبة النادي والمشاركة في أنشطته.</p>
 <form id="loginForm">
 <input id="loginEmail" type="email" placeholder="الإيميل" autocomplete="username" required>
@@ -912,10 +925,9 @@ header .theme-toggle{
 
 <section id="about" class="club-section active hero" role="tabpanel" aria-labelledby="tab-about" tabindex="0">
 <div class="panel">
-<div class="head"><h2>أهلًا بيكم في 3/4</h2></div>
+<div class="section-cover"><h2 class="section-cover-title">أهلًا بيكم في 3/4</h2></div>
 <p>نادي قراءة صغير بثلاثة عقول ورفوف كبيرة من الأسئلة. بنقرأ عشان نفهم، ونناقش عشان نختلف بأدب، ونضحك عشان الثقافة ما تتحولش لمحاضرة.</p>
 <p>هدفنا قراءة منتظمة، نقاش محترم، وتراكم معرفة حقيقية—حتى لو كل واحد فينا ربع مثقف بس.</p>
-<img class="design-preview" src="./assets/images/hero-cover.jpg" alt="التصميم التصوري لموقع ثلاثة أرباع مثقف">
 <div class="grid-sections" aria-label="اختصارات أقسام النادي">
 <a class="card section-shortcut" href="#books" data-target="books"><h3>📚 المكتبة</h3><p class="meta">ابحثوا عن كتاب أو مؤلف وتصفحوا قائمة الكتب والمراجع المقروءة.</p></a>
 <a class="card section-shortcut" href="#margin-notes" data-target="margin-notes"><h3>🖋️ حائط الهوامش</h3><p class="meta">مساحة لتدوين الأفكار والملاحظات الجانبية والخواطر الثقافية.</p></a>
@@ -927,14 +939,13 @@ header .theme-toggle{
 </section>
 
 <section id="books" class="club-section" role="tabpanel" aria-labelledby="tab-books" tabindex="0">
-<div class="section-cover" role="img" aria-label="رفوف مكتبة دافئة وكتب مفتوحة على مكتب للقراءة"></div>
-<div class="head"><h2>📚 مكتبة النادي</h2></div>
+<div class="section-cover"><h2 class="section-cover-title">مكتبة النادي</h2></div>
 <div class="panel"><div class="search-container"><input id="search" type="search" aria-label="البحث عن عنوان أو مؤلف أو وصف أو بيانات كتاب" placeholder="ابحث عن عنوان أو مؤلف أو وصف أو بيانات كتاب…"></div><div id="booksStatus" class="status" role="status">بنحمّل الكتب…</div></div>
 <div id="booksGrid" class="grid" style="margin-top:14px"></div>
 </section>
 
 <section id="reading-meter" class="club-section" role="tabpanel" aria-labelledby="tab-reading-meter" tabindex="0">
-<div class="head"><h2>📊 مؤشر الثلاثة أرباع (عداد الربع الناقص)</h2></div>
+<div class="section-cover"><h2 class="section-cover-title">مؤشر الثلاثة أرباع</h2></div>
 <div class="panel">
 <p class="meta">كل عضو يملأ ربعه بقراءته. وعندما يكمل الأعضاء الثلاثة الكتاب، يضيء الربع المحجوز لمحكمة الكتاب.</p>
 <div id="readingProgressStatus" class="status" role="status">جارٍ تحميل تقدم القراءة…</div>
@@ -948,7 +959,7 @@ header .theme-toggle{
 </section>
 
 <section id="margin-notes" class="club-section" role="tabpanel" aria-labelledby="tab-margin-notes" tabindex="0">
-<div class="head"><h2>📝 حائط الاقتباسات والهوامش (Margin Notes)</h2></div>
+<div class="section-cover"><h2 class="section-cover-title">حائط الاقتباسات والهوامش</h2></div>
 <div class="panel">
 <p class="meta">اقتباس بقي معك، خاطرة على الهامش، أو نقد لاذع بلا حرق للأحداث—اترك أثرًا يقرأه بقية النادي.</p>
 <div class="grid" style="align-items:end">
@@ -989,8 +1000,7 @@ header .theme-toggle{
 </section>
 
 <section id="book-roulette" class="club-section" role="tabpanel" aria-labelledby="tab-book-roulette" tabindex="0">
-<div class="section-cover" role="img" aria-label="مشهد مميز لعجلة روليت أدبية على مكتب خشبي دافئ"></div>
-<div class="head"><h2>🎡 روليت الكتاب القادم وحق الفيتو 🛑</h2></div>
+<div class="section-cover"><h2 class="section-cover-title">روليت الكتاب القادم</h2></div>
 <div class="panel">
 <p class="meta">اختاروا المرشحين، لفّوا العجلة، ثم اعتمدوا الكتاب أو استخدموا الفيتو بحكمة؛ فالفيتو مثل آخر قطعة كنافة، لا يُصرف كل يوم.</p>
 <div id="rouletteStatus" class="status" role="status">جارٍ تجهيز عجلة الحظ…</div>
@@ -1019,8 +1029,7 @@ header .theme-toggle{
 </section>
 
 <section id="journey" class="club-section" role="tabpanel" aria-labelledby="tab-journey" tabindex="0">
-<div class="section-cover" role="img" aria-label="ركن قراءة هادئ بجانب نافذة عند الغروب مع كتب وكوب بخاري"></div>
-<div class="head"><h2>🧭 رحلة القراءة</h2></div>
+<div class="section-cover"><h2 class="section-cover-title">رحلة القراءة</h2></div>
 <div class="panel">
 <p>خطة مرنة للنادي: نبدأ بكتب تأسيسية قصيرة، ثم ننتقل للأدب والفكر، وبعدها الكتب التراثية والأعمال الثقيلة. اختاروا كتابًا واحدًا في كل مرحلة، ومش لازم كل الأعضاء يقرؤوا بنفس السرعة.</p>
 <div class="grid">
@@ -1038,7 +1047,7 @@ header .theme-toggle{
 
 
 <section id="ai-agent" class="club-section" role="tabpanel" aria-labelledby="tab-ai-agent" tabindex="0">
-<div class="head"><h2>🤖 مساعد 3/4 الذكي</h2></div>
+<div class="section-cover"><h2 class="section-cover-title">مساعد 3/4 الذكي</h2></div>
 <div class="panel">
 <p class="meta">أمين مكتبة النادي: اسأله عن الكتب، التصنيفات، خطة القراءة، أو ملخص تقدم المكتبة. أي إجراء كتابة يظهر أولًا للمعاينة ولا يُنفّذ إلا بعد تأكيدك.</p>
 <div class="agent-suggestions" role="group" aria-label="اقتراحات لبدء المحادثة" aria-controls="agentMessages">
@@ -1104,7 +1113,7 @@ header .theme-toggle{
 </section>
 
 <section id="roles" class="club-section" role="tabpanel" aria-labelledby="tab-roles" tabindex="0">
-<div class="head"><h2>🎭 أدوار النادي</h2></div>
+<div class="section-cover"><h2 class="section-cover-title">أدوار النادي</h2></div>
 <div class="grid">
 <article class="card role-card"><h3>مدير العبث</h3><p class="meta">يضبط إيقاع المحكمة، يوزع فرص الكلام، ويضمن أن يظل النقاش ممتعًا ومنظمًا.</p></article>
 <article class="card role-card"><h3>محامي المؤلف</h3><p class="meta">يعرض أقوى قراءة ممكنة لقرارات المؤلف، ويدافع عن اختياراته بالحجج والشواهد.</p></article>
@@ -1113,7 +1122,7 @@ header .theme-toggle{
 </section>
 
 <section id="court" class="club-section" role="tabpanel" aria-labelledby="tab-court" tabindex="0">
-<div class="head"><h2>⚖️ محكمة الكتب</h2></div>
+<div class="section-cover"><h2 class="section-cover-title">محكمة الكتب</h2></div>
 <div class="panel">
 <p class="small-note">القضايا والمرافعات والتصويت والإنجازات مشتركة بين أعضاء النادي المسجلين. نقاط المحكمة منفصلة عن نقاط القراءة والترشيح.</p>
 <div id="courtConnectionStatus" class="status" role="status">جارٍ الاتصال بمحكمة النادي المشتركة…</div>
@@ -1406,7 +1415,7 @@ function renderCourt(){
 }
 </script>
 <section id="add" class="club-section" role="tabpanel" aria-labelledby="tab-add" tabindex="0">
-<div class="head"><h2>➕ إضافة كتاب</h2></div>
+<div class="section-cover"><h2 class="section-cover-title">إضافة كتاب</h2></div>
 <div class="panel">
 <form id="bookForm">
 <input id="title" placeholder="اسم الكتاب *" required>
@@ -1450,7 +1459,7 @@ function renderCourt(){
 </section>
 
 <section id="points" class="club-section" role="tabpanel" aria-labelledby="tab-points" tabindex="0">
-<div class="head"><h2>🏆 نقاط وإنجازات النادي</h2></div>
+<div class="section-cover"><h2 class="section-cover-title">نقاط وإنجازات النادي</h2></div>
 
 <div class="stat-grid">
 <div class="stat-card">
@@ -1515,8 +1524,7 @@ function renderCourt(){
 </section>
 
 <section id="members" class="club-section" role="tabpanel" aria-labelledby="tab-members" tabindex="0">
-<div class="section-cover" role="img" aria-label="صالون أدبي هادئ في المساء مع كراسي ومكاتب وشاي ودفاتر"></div>
-<div class="head"><h2>👥 أعضاء النادي</h2></div>
+<div class="section-cover"><h2 class="section-cover-title">أعضاء النادي</h2></div>
 <p class="meta">رفوف النادي تعكس اختيارات أعضائه ونشاطهم؛ افتحوا هويات الأعضاء لمزيد من التفاصيل.</p>
 <div id="membersGrid" class="grid">
 <div class="card meta">جارٍ تحميل الأعضاء…</div>
@@ -1524,7 +1532,7 @@ function renderCourt(){
 </section>
 
 <section id="member-profiles" class="club-section" role="tabpanel" aria-labelledby="tab-member-profiles" tabindex="0">
-<div class="head"><h2>🪪 هويات أرباع المثقفين (بروفايل الأعضاء والألقاب 🪪👑)</h2></div>
+<div class="section-cover"><h2 class="section-cover-title">هويات الأعضاء</h2></div>
 <div class="panel">
   <p class="meta">بطاقة ثقافية لكل عضو: الإنجازات تُحصى تلقائيًا، والألقاب تُمنح حسب الوقائع لا حسب المحاباة الأدبية.</p>
   <div id="memberProfileFilters" class="profile-filters" role="group" aria-label="اختيار رف العضو"></div>
@@ -1534,7 +1542,7 @@ function renderCourt(){
 </section>
 
 <section id="profile" class="club-section" role="tabpanel" aria-labelledby="tab-profile" tabindex="0">
-<div class="head"><h2>🪪 ملفي الشخصي</h2></div>
+<div class="section-cover"><h2 class="section-cover-title">ملفي الشخصي</h2></div>
 <div class="profile-dashboard">
   <div class="panel profile-overview">
     <div class="profile-identity">
@@ -1566,7 +1574,7 @@ function renderCourt(){
 </section>
 
 <section id="settings" class="club-section" role="tabpanel" aria-labelledby="tab-settings" tabindex="0">
-<div class="head"><h2>⚙️ الإعدادات</h2></div>
+<div class="section-cover"><h2 class="section-cover-title">الإعدادات</h2></div>
 <div class="settings-grid">
   <div class="panel settings-card">
     <h3>المظهر</h3>
@@ -1585,7 +1593,7 @@ function renderCourt(){
 </section>
 
 <section id="rules" class="club-section" role="tabpanel" aria-labelledby="tab-rules" tabindex="0">
-<div class="head"><h2>📜 نظام النادي</h2></div>
+<div class="section-cover"><h2 class="section-cover-title">نظام النادي</h2></div>
 <div class="panel rules">
 <ol>
 <li><b>القراءة أساس النادي:</b> كل عضو يلتزم بالقدر المتفق عليه قبل الجلسة.</li>

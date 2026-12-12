@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>كود التحقق</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f5f0e5,#191c22);--card:light-dark(#fffdf7,#242932);--text:light-dark(#292b25,#e8e4da);--line:light-dark(#d8d1c2,#3b424d);--accent:light-dark(#35634b,#cdb477)}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:grid;place-content:center;justify-items:center;gap:16px;padding:16px;background:var(--bg);color:var(--text);font-family:"IBM Plex Sans Arabic",system-ui,sans-serif}
+
+/* الخانات تفضل من الشمال لليمين حتى في صفحة عربية */
+.otp{position:relative;display:flex;align-items:center;gap:8px;direction:ltr}
+.otp-group{display:flex}
+.otp-slot{display:grid;place-items:center;position:relative;width:min(44px,12vw);height:52px;background:var(--card);border:1px solid var(--line);border-inline-start-width:0;font-size:22px;font-variant-numeric:tabular-nums}
+.otp-slot:first-child{border-inline-start-width:1px;border-radius:10px 0 0 10px}
+.otp-slot:last-child{border-radius:0 10px 10px 0}
+.otp-slot.active{z-index:1;box-shadow:0 0 0 2px var(--accent)}
+.otp-slot.active:empty::after{content:"";width:1px;height:22px;background:var(--text);animation:blink 1s steps(1) infinite}
+.otp-dash{width:10px;height:2px;border-radius:1px;background:var(--line)}
+/* input حقيقي واحد فوق الخانات، شفاف لكن قابل للمس واللصق */
+.otp input{position:absolute;inset:0;z-index:2;width:100%;height:100%;margin:0;padding:0;border:0;outline:0;background:transparent;color:transparent;caret-color:transparent;font-size:16px}
+.otp input::selection{background:transparent;color:transparent}
+@keyframes blink{50%{opacity:0}}
+@media (forced-colors:active){.otp-slot.active{outline:2px solid Highlight}}
+</style>
+</head>
+<body>
+
+<label for="otp">اكتب الكود المكوّن من ٦ أرقام</label>
+
+<div class="otp">
+  <div class="otp-group" aria-hidden="true"><div class="otp-slot"></div><div class="otp-slot"></div><div class="otp-slot"></div></div>
+  <div class="otp-dash" aria-hidden="true"></div>
+  <div class="otp-group" aria-hidden="true"><div class="otp-slot"></div><div class="otp-slot"></div><div class="otp-slot"></div></div>
+  <input id="otp" name="otp" type="text" inputmode="numeric" autocomplete="one-time-code" spellcheck="false">
+</div>
+
+<output id="result" aria-live="polite"></output>
+
+<script>
+(()=>{
+  const LENGTH=6;
+  const box=document.querySelector(".otp");
+  const input=box.querySelector("input");
+  const slots=[...box.querySelectorAll(".otp-slot")];
+  let sent="";
+
+  // أرقام بس، مع تحويل الأرقام العربية والفارسية
+  const digits=text=>text
+    .replace(/[٠-٩]/g,d=>d.charCodeAt(0)-0x660)
+    .replace(/[۰-۹]/g,d=>d.charCodeAt(0)-0x6F0)
+    .replace(/\D/g,"");
+
+  // الخانة المملوءة تتحدد كلها، فالكتابة تستبدلها
+  function select(index){
+    const length=input.value.length;
+    const i=Math.max(0,Math.min(index,length,LENGTH-1));
+    input.setSelectionRange(i,i<length?i+1:i);
+    render();
+  }
+
+  function render(){
+    const value=input.value;
+    const focused=document.activeElement===input;
+    const active=Math.min(input.selectionStart??value.length,LENGTH-1);
+    slots.forEach((slot,i)=>{
+      slot.textContent=value[i]||"";
+      slot.classList.toggle("active",focused&&i===active);
+    });
+  }
+
+  function changed(){
+    const value=input.value;
+    render();
+    if(value.length<LENGTH){sent="";return;}
+    if(value!==sent){
+      sent=value;
+      box.dispatchEvent(new CustomEvent("complete",{detail:value,bubbles:true}));
+    }
+  }
+
+  input.addEventListener("beforeinput",e=>{
+    if(e.inputType==="insertText"&&e.data&&!digits(e.data))e.preventDefault();
+  });
+
+  input.addEventListener("input",()=>{
+    const raw=input.value;
+    const clean=digits(raw).slice(0,LENGTH);
+    if(clean!==raw){
+      const caret=digits(raw.slice(0,input.selectionStart)).length;
+      input.value=clean;
+      input.setSelectionRange(caret,caret);
+    }
+    select(input.selectionStart);
+    changed();
+  });
+
+  input.addEventListener("paste",e=>{
+    e.preventDefault();
+    const text=digits(e.clipboardData.getData("text"));
+    if(!text)return;
+    const {value,selectionStart:start,selectionEnd:end}=input;
+    // كود كامل يستبدل كل الموجود
+    input.value=(text.length>=LENGTH?text:value.slice(0,start)+text+value.slice(end)).slice(0,LENGTH);
+    select(text.length>=LENGTH?LENGTH:start+text.length);
+    changed();
+  });
+
+  input.addEventListener("keydown",e=>{
+    if(e.altKey||e.ctrlKey||e.metaKey||e.shiftKey)return;
+    const to={ArrowLeft:input.selectionStart-1,ArrowRight:input.selectionStart+1,Home:0,End:LENGTH}[e.key];
+    if(to===undefined)return;
+    e.preventDefault();
+    select(to);
+  });
+
+  input.addEventListener("click",e=>{
+    if(!e.detail)return;
+    const hit=slots.findIndex(slot=>e.clientX<=slot.getBoundingClientRect().right);
+    select(hit<0?LENGTH:hit);
+  });
+
+  input.addEventListener("focus",()=>select(input.value.length));
+  input.addEventListener("blur",render);
+  render();
+
+  box.addEventListener("complete",e=>{
+    document.getElementById("result").textContent="الكود اكتمل: "+e.detail;
+  });
+})();
+</script>
+</body>
+</html>

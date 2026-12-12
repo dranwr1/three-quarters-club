@@ -17,10 +17,14 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="assets/vendor/hairline-figures.js"></script>
 <script>
-/* <hl-padlock>: قفل Hairline في شاشة الدخول */
+/* <hl-figure name="padlock|drawer">: رسم Hairline يركّب نفسه عند ظهوره ويتنظف عند حذفه */
 if(window.Hairline&&window.customElements){
-  customElements.define("hl-padlock",class extends HTMLElement{
-    connectedCallback(){this.figure=window.Hairline.padlock(this,{label:"رسم قفل"});}
+  customElements.define("hl-figure",class extends HTMLElement{
+    connectedCallback(){
+      const name=this.getAttribute("name");
+      const label=name==="padlock"?"رسم قفل":"رسم درج ملفات فارغ";
+      this.figure=window.Hairline[name]?.(this,{label});
+    }
     disconnectedCallback(){this.figure?.destroy();}
   });
 }
@@ -907,29 +911,8 @@ header .theme-toggle{
 @media(min-width:900px){
  #app>.topbar{width:fit-content;max-width:100%;margin-inline:auto;gap:clamp(18px,2vw,28px)}
 }
-/* Email OTP */
-#otpSection form{grid-template-columns:minmax(0,1fr)}
-#otpSection h3{margin:0 0 4px;color:var(--accent-color);font-size:19px}
-.otp-label{text-align:center}
-.otp{position:relative;display:flex;align-items:center;justify-content:center;gap:8px;direction:ltr}
-.otp-group{display:flex;flex:0 1 138px;min-width:0}
-.otp-slot{display:grid;place-items:center;position:relative;flex:1 1 0;min-width:0;height:52px;background:var(--bg-primary);color:var(--text-main);border:1px solid var(--line);border-left-width:0;font-size:22px;font-variant-numeric:tabular-nums}
-.otp-slot:first-child{border-left-width:1px;border-radius:10px 0 0 10px}
-.otp-slot:last-child{border-radius:0 10px 10px 0}
-.otp-slot.active{z-index:1;box-shadow:0 0 0 2px var(--accent-color)}
-.otp-slot.active:empty::after{content:"";width:1px;height:22px;background:var(--text-main);animation:otp-blink 1s steps(1) infinite}
-.otp-dash{flex:0 0 10px;height:2px;border-radius:1px;background:var(--muted)}
-.otp input{position:absolute;inset:0;z-index:2;width:100%;height:100%;margin:0;padding:0;border:0;outline:0;background:transparent;color:transparent;caret-color:transparent;font-size:16px;box-shadow:none}
-.otp input::selection{background:transparent;color:transparent}
-.otp.invalid .otp-slot{border-color:var(--error-color)}
-@keyframes otp-blink{50%{opacity:0}}
-@media (forced-colors:active){.otp-slot.active{outline:2px solid Highlight}}
-hl-padlock{display:block;width:min(100%,200px);margin:0 auto;aspect-ratio:5/4;--hairline-plate:var(--bg-card);--hairline-hi:var(--accent-color);--hairline-edge:var(--text-muted);--hairline-mid:color-mix(in srgb,var(--text-muted) 60%,var(--bg-card));--hairline-lo:var(--border-color)}
-hl-padlock:not(:defined){display:none}
-.auth-tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
-#recoveryPanel{display:none}
-#loginSection.recovering #recoveryPanel{display:block}
-#loginSection.recovering :is(#authTabs,#signInPanel,#signUpPanel,#otpSection,hr){display:none}
+hl-figure{display:block;width:min(100%,220px);margin:0 auto;aspect-ratio:5/4;--hairline-plate:var(--bg-card);--hairline-hi:var(--accent-color);--hairline-edge:var(--text-muted);--hairline-mid:color-mix(in srgb,var(--text-muted) 60%,var(--bg-card));--hairline-lo:var(--border-color)}
+hl-figure:not(:defined){display:none}
 </style>
 </head>
 <body>
@@ -997,24 +980,7 @@ hl-padlock:not(:defined){display:none}
 </section>
 <div class="panel" style="max-width:520px;margin:25px auto">
 <div class="section-cover"><h2 class="section-cover-title">دخول أعضاء النادي</h2></div>
-<hl-padlock></hl-padlock>
-<div id="recoveryPanel">
-<p class="meta">اكتب كلمة مرور جديدة لحسابك.</p>
-<form id="recoveryForm">
-<input id="recoveryPassword" type="password" placeholder="كلمة المرور الجديدة (6 أحرف على الأقل)" aria-label="كلمة المرور الجديدة" autocomplete="new-password" minlength="6" required>
-<input id="recoveryConfirm" type="password" placeholder="أعد كتابة كلمة المرور" aria-label="تأكيد كلمة المرور الجديدة" autocomplete="new-password" minlength="6" required>
-<div class="actions">
-<button id="recoveryBtn" type="submit">حفظ كلمة المرور</button>
-<button id="recoveryCancelBtn" class="secondary" type="button">إلغاء</button>
-</div>
-</form>
-<div id="recoveryStatus" class="status" role="status"></div>
-</div>
-<div id="authTabs" class="auth-tabs" role="group" aria-label="اختيار طريقة الدخول">
-<button id="signInTab" type="button" aria-pressed="true" aria-controls="signInPanel">تسجيل الدخول</button>
-<button id="signUpTab" class="secondary" type="button" aria-pressed="false" aria-controls="signUpPanel">إنشاء حساب جديد</button>
-</div>
-<div id="signInPanel">
+<hl-figure name="padlock"></hl-figure>
 <p class="meta">سجل دخولك لمتابعة مكتبة النادي والمشاركة في أنشطته.</p>
 <form id="loginForm">
 <input id="loginEmail" type="email" placeholder="الإيميل" autocomplete="username" required>
@@ -1459,7 +1425,7 @@ function renderCourt(){
   $("courtArchive").innerHTML=archive.length?archive.map(item=>{
     const book=allBooks.find(entry=>String(entry.id)===String(item.book_id));
     return `<div class="history-row"><span>${esc(book?.title||item.book_title)}<div class="meta">${new Date(item.created_at).toLocaleDateString("ar-EG")} · ${(item.votes||[]).length} تصويت</div></span><span class="meta">${item.status==="closed"?"منتهية":"قضية سابقة"}</span></div>`;
-  }).join(""):'<p class="meta">لا توجد قضايا سابقة.</p>';
+  }).join(""):'<div class="meta"><hl-figure name="drawer"></hl-figure><p>لا توجد قضايا سابقة.</p></div>';
 
   if(!session){
     view.classList.add("hidden");
@@ -2774,7 +2740,7 @@ function renderRouletteCandidates(){
   const eligible=allBooks.filter(isRouletteEligible);
   const holder=$("rouletteCandidates");
   if(!eligible.length){
-    holder.innerHTML='<div class="card meta">لا توجد كتب مرشحة بعد. أضيفوا كتابًا إلى المكتبة أو أعيدوا كتابًا مقروءًا إلى القائمة.</div>';
+    holder.innerHTML='<div class="card meta"><hl-figure name="drawer"></hl-figure>لا توجد كتب مرشحة بعد. أضيفوا كتابًا إلى المكتبة أو أعيدوا كتابًا مقروءًا إلى القائمة.</div>';
     $("spinRouletteBtn").disabled=true;
     drawRouletteWheel();
     return;
@@ -3205,7 +3171,7 @@ function renderBooks(books){
   const grid=$("booksGrid");
 
   if(!books.length){
-    grid.innerHTML='<div class="card meta">لا توجد كتب مطابقة.</div>';
+    grid.innerHTML='<div class="card meta"><hl-figure name="drawer"></hl-figure>لا توجد كتب مطابقة.</div>';
     return;
   }
 
@@ -4313,7 +4279,7 @@ async function loadReadingProgress(){
     const readingBooks=allBooks.filter(book=>book.status==="قيد القراءة");
     if(!readingBooks.length){
       picker.classList.add("hidden");
-      view.innerHTML='<div class="card meta">لا يوجد كتاب قيد القراءة حاليًا. اختاروا كتابًا من المكتبة وابدأوا رحلتكم 📚</div>';
+      view.innerHTML='<div class="card meta"><hl-figure name="drawer"></hl-figure>لا يوجد كتاب قيد القراءة حاليًا. اختاروا كتابًا من المكتبة وابدأوا رحلتكم 📚</div>';
       cards.innerHTML="";
       status($("readingProgressStatus"),"","ok");
       return {};
@@ -4723,7 +4689,7 @@ async function loadMarginNotes(){
             </div>
           </article>`;
       }).join("")
-      :'<div class="card meta">لا توجد هوامش بهذا النوع حتى الآن. كن أول من يكتب على الهامش ✨</div>';
+      :'<div class="card meta"><hl-figure name="drawer"></hl-figure>لا توجد هوامش بهذا النوع حتى الآن. كن أول من يكتب على الهامش ✨</div>';
     status($("marginNotesStatus"),`عُثر على ${visibleNotes.length} هامش في هذا الكتاب.`,"ok");
   }catch(error){
     if(requestId!==marginNotesLoadId)return;

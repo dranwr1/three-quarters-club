@@ -911,6 +911,27 @@ header .theme-toggle{
 @media(min-width:900px){
  #app>.topbar{width:fit-content;max-width:100%;margin-inline:auto;gap:clamp(18px,2vw,28px)}
 }
+/* Email OTP */
+#otpSection form{grid-template-columns:minmax(0,1fr)}
+#otpSection h3{margin:0 0 4px;color:var(--accent-color);font-size:19px}
+.otp-label{text-align:center}
+.otp{position:relative;display:flex;align-items:center;justify-content:center;gap:8px;direction:ltr}
+.otp-group{display:flex;flex:0 1 138px;min-width:0}
+.otp-slot{display:grid;place-items:center;position:relative;flex:1 1 0;min-width:0;height:52px;background:var(--bg-primary);color:var(--text-main);border:1px solid var(--line);border-left-width:0;font-size:22px;font-variant-numeric:tabular-nums}
+.otp-slot:first-child{border-left-width:1px;border-radius:10px 0 0 10px}
+.otp-slot:last-child{border-radius:0 10px 10px 0}
+.otp-slot.active{z-index:1;box-shadow:0 0 0 2px var(--accent-color)}
+.otp-slot.active:empty::after{content:"";width:1px;height:22px;background:var(--text-main);animation:otp-blink 1s steps(1) infinite}
+.otp-dash{flex:0 0 10px;height:2px;border-radius:1px;background:var(--muted)}
+.otp input{position:absolute;inset:0;z-index:2;width:100%;height:100%;margin:0;padding:0;border:0;outline:0;background:transparent;color:transparent;caret-color:transparent;font-size:16px;box-shadow:none}
+.otp input::selection{background:transparent;color:transparent}
+.otp.invalid .otp-slot{border-color:var(--error-color)}
+@keyframes otp-blink{50%{opacity:0}}
+@media (forced-colors:active){.otp-slot.active{outline:2px solid Highlight}}
+.auth-tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+#recoveryPanel{display:none}
+#loginSection.recovering #recoveryPanel{display:block}
+#loginSection.recovering :is(#authTabs,#signInPanel,#signUpPanel,#otpSection,hr){display:none}
 hl-figure{display:block;width:min(100%,220px);margin:0 auto;aspect-ratio:5/4;--hairline-plate:var(--bg-card);--hairline-hi:var(--accent-color);--hairline-edge:var(--text-muted);--hairline-mid:color-mix(in srgb,var(--text-muted) 60%,var(--bg-card));--hairline-lo:var(--border-color)}
 hl-figure:not(:defined){display:none}
 </style>
@@ -973,6 +994,7 @@ hl-figure:not(:defined){display:none}
 
 <main class="container">
 
+<p id="authLoading" class="panel meta hidden" role="status" style="max-width:520px;margin:25px auto;text-align:center">جارٍ استعادة جلستك…</p>
 <section id="loginSection">
 <section class="card landing-intro" aria-labelledby="landing-heading">
 <h2 id="landing-heading">أهلًا بكم في 3/4</h2>
@@ -981,6 +1003,23 @@ hl-figure:not(:defined){display:none}
 <div class="panel" style="max-width:520px;margin:25px auto">
 <div class="section-cover"><h2 class="section-cover-title">دخول أعضاء النادي</h2></div>
 <hl-figure name="padlock"></hl-figure>
+<div id="recoveryPanel">
+<p class="meta">اكتب كلمة مرور جديدة لحسابك.</p>
+<form id="recoveryForm">
+<input id="recoveryPassword" type="password" placeholder="كلمة المرور الجديدة (6 أحرف على الأقل)" aria-label="كلمة المرور الجديدة" autocomplete="new-password" minlength="6" required>
+<input id="recoveryConfirm" type="password" placeholder="أعد كتابة كلمة المرور" aria-label="تأكيد كلمة المرور الجديدة" autocomplete="new-password" minlength="6" required>
+<div class="actions">
+<button id="recoveryBtn" type="submit">حفظ كلمة المرور</button>
+<button id="recoveryCancelBtn" class="secondary" type="button">إلغاء</button>
+</div>
+</form>
+<div id="recoveryStatus" class="status" role="status"></div>
+</div>
+<div id="authTabs" class="auth-tabs" role="group" aria-label="اختيار طريقة الدخول">
+<button id="signInTab" type="button" aria-pressed="true" aria-controls="signInPanel">تسجيل الدخول</button>
+<button id="signUpTab" class="secondary" type="button" aria-pressed="false" aria-controls="signUpPanel">إنشاء حساب جديد</button>
+</div>
+<div id="signInPanel">
 <p class="meta">سجل دخولك لمتابعة مكتبة النادي والمشاركة في أنشطته.</p>
 <form id="loginForm">
 <input id="loginEmail" type="email" placeholder="الإيميل" autocomplete="username" required>
@@ -1838,7 +1877,9 @@ try{
   if(passwordRecovery)sessionStorage.setItem(RECOVERY_KEY,"1");
   else passwordRecovery=sessionStorage.getItem(RECOVERY_KEY)==="1";
 }catch(e){}
-const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
+  auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
+});
 
 const COURT_STORAGE_KEY = "threeQuartersCourt.v1";
 const BOOK_REVIEW_QUESTIONS_STORAGE_KEY = "threeQuartersBookReviewQuestions.v1";
@@ -2543,6 +2584,7 @@ $("developerSupportAdminForm").addEventListener("submit",async e=>{
 renderDeveloperSupport();
 
 async function showApp(session){
+  $("authLoading").classList.add("hidden");
   if(passwordRecovery)session=null;   // لا نفتح التطبيق قبل حفظ كلمة المرور الجديدة
   $("loginSection").classList.toggle("hidden",!!session);
   $("app").classList.toggle("hidden",!session);
@@ -6115,7 +6157,14 @@ $("loginForm").addEventListener("submit",async e=>{
     await showApp(data.session);
 
   }catch(err){
-    status($("loginStatus"),"تعذر الدخول: "+err.message,"err");
+    status($("loginStatus"),
+      err.code==="invalid_credentials"
+        ?"الإيميل أو كلمة المرور غير صحيحين. لو سجلت برمز ومعندكش كلمة مرور، اضغط «نسيت كلمة المرور؟» لتعيينها، أو ادخل برمز على الإيميل. ولو أول مرة، اختر «إنشاء حساب جديد»."
+      :err.code==="email_not_confirmed"
+        ?"الإيميل لسه متأكدش. افتح رسالة التأكيد، أو ادخل برمز على الإيميل من الأسفل."
+      :err.status===429
+        ?"محاولات كثيرة. انتظر قليلًا ثم حاول مرة أخرى."
+        :"تعذر الدخول. تأكد من الاتصال وحاول مرة أخرى.","err");
   }finally{
     btn.disabled=false;
   }
@@ -6222,7 +6271,7 @@ $("resetBtn").addEventListener("click",async()=>{
       layout();
       showStep(true);
       // صيغة محايدة: Supabase لا يكشف إن كان البريد مسجلًا من قبل
-      status(note,"أرسلنا رسالة تأكيد إلى بريدك: افتح الرابط الذي فيها أو اكتب الرمز المكون من 6 أرقام هنا. لو عندك حساب بالفعل، استخدم تسجيل الدخول.","ok");
+      status(note,"أرسلنا رسالة تأكيد إلى بريدك: افتح الرابط الذي فيها أو اكتب الرمز المكون من 6 أرقام هنا. لو عندك حساب بالفعل، استخدم تسجيل الدخول أو «نسيت كلمة المرور؟».","ok");
     }catch(error){
       console.error("Sign up failed:",error);
       status(out,signupError(error),"err");
@@ -6666,7 +6715,9 @@ db.auth.onAuthStateChange((event,session)=>{
   if(
     event==="SIGNED_IN"||
     event==="SIGNED_OUT"||
-    event==="INITIAL_SESSION"
+    event==="INITIAL_SESSION"||
+    // جلسة تجددت بعد انقطاع والتطبيق ما زال مغلقًا
+    (event==="TOKEN_REFRESHED"&&$("app").classList.contains("hidden"))
   ){
     setTimeout(()=>showApp(session),0);
   }
@@ -6677,6 +6728,16 @@ db.auth.onAuthStateChange((event,session)=>{
 // =========================
 
 (async()=>{
+  // أثناء القراءة الأولى: رسالة تحميل بدل شاشة الدخول
+  $("loginSection").classList.add("hidden");
+  $("authLoading").classList.remove("hidden");
+  // لو تأخر الرد (شبكة ضعيفة) نعرض شاشة الدخول بدل الانتظار بلا نهاية
+  setTimeout(()=>{
+    if($("authLoading").classList.contains("hidden"))return;
+    $("authLoading").classList.add("hidden");
+    $("loginSection").classList.remove("hidden");
+  },8000);
+
   let sessionData;
   try{
     const {data,error}=await db.auth.getSession();
@@ -6684,6 +6745,7 @@ db.auth.onAuthStateChange((event,session)=>{
     sessionData=data;
   }catch(error){
     console.error("Session restore failed:",error);
+    await showApp(null);
     status($("loginStatus"),"تعذر استعادة جلسة الدخول: "+(error.message||error),"err");
     return;
   }

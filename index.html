@@ -5180,12 +5180,15 @@ function renderMemberBookGroups(member){
   </div>`;
 }
 
+// القائمة الفارغة تعني غالبًا أن RLS حجب الصفوف: الحساب غير مربوط بصف في members
+const NO_MEMBERS_TEXT="حسابك مسجّل، لكنه غير مربوط بعضوية النادي بعد. اطلب من مدير النادي ربطه ثم أعد تحميل الصفحة.";
+
 function renderMemberCards(){
   const grid=$("membersGrid");
   if(!grid)return;
   const members=getVisibleClubMembers();
   if(!members.length){
-    grid.innerHTML='<div class="card meta">لا يوجد أعضاء.</div>';
+    grid.innerHTML='<div class="card meta">'+NO_MEMBERS_TEXT+'</div>';
     return;
   }
   const activeBooks=allBooks.filter(book=>book.status==="قيد القراءة"&&Number(book.pages)>0);
@@ -5322,7 +5325,7 @@ function renderMemberProfiles(){
     filters.innerHTML="";
   }
   if(!members.length){
-    grid.innerHTML='<div class="card meta">لا توجد عضويات لعرضها حاليًا.</div>';
+    grid.innerHTML='<div class="card meta">'+NO_MEMBERS_TEXT+'</div>';
     return;
   }
   const visibleMembers=selectedMemberProfileId==="all"
@@ -6271,7 +6274,7 @@ $("resetBtn").addEventListener("click",async()=>{
       layout();
       showStep(true);
       // صيغة محايدة: Supabase لا يكشف إن كان البريد مسجلًا من قبل
-      status(note,"أرسلنا رسالة تأكيد إلى بريدك: افتح الرابط الذي فيها أو اكتب الرمز المكون من 6 أرقام هنا. لو عندك حساب بالفعل، استخدم تسجيل الدخول أو «نسيت كلمة المرور؟».","ok");
+      status(note,"أرسلنا رسالة تأكيد إلى بريدك: اكتب الرمز المكون من 6 أرقام هنا (ولو وصلك رابط فقط فافتحه). لو عندك حساب بالفعل، استخدم تسجيل الدخول أو «نسيت كلمة المرور؟».","ok");
     }catch(error){
       console.error("Sign up failed:",error);
       status(out,signupError(error),"err");
@@ -6370,7 +6373,7 @@ $("resetBtn").addEventListener("click",async()=>{
     status(note,"جارٍ إرسال الرمز…");
 
     try{
-      const options={shouldCreateUser:true};
+      const options={shouldCreateUser:true,emailRedirectTo:location.origin+location.pathname};
       const name=$("otpName").value.trim();
       if(name)options.data={full_name:name};
 

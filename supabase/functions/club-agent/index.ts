@@ -1,4 +1,4 @@
-import { createClient, type SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { createClient, type SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2.120.1";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -1085,11 +1085,19 @@ async function courtVerdict(admin: SupabaseClient, userId: string, body: JsonRec
   if (!member) throw new RequestError("هذه الميزة متاحة لأعضاء النادي المسجلين فقط.", 403);
 
   const { data: courtCase, error: caseError } = await admin.from("book_court_cases")
-    .select("id,book_id,title_snapshot,created_at,status")
+    .select("id,book_id,title_snapshot,created_at,status,ai_final_verdict,ai_verdict_at")
     .eq("id", caseId)
     .maybeSingle();
   if (caseError) throw new RequestError(`تعذر تحميل القضية: ${caseError.message}`, 500);
   if (!courtCase) throw new RequestError("القضية غير موجودة.", 404);
+  // الحكم يُولَّد مرة واحدة لكل قضية: لا إعادة توليد ولا استهلاك لرصيد Gemini
+  if (courtCase.ai_final_verdict) {
+    return {
+      ai_final_verdict: courtCase.ai_final_verdict,
+      ai_verdict_at: courtCase.ai_verdict_at,
+      fallback: false,
+    };
+  }
 
   const [bookResult, roleResult, contributionResult, voteResult] = await Promise.all([
     admin.from("books").select("title,author").eq("id", courtCase.book_id).maybeSingle(),

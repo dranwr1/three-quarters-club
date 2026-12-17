@@ -5,8 +5,7 @@ const STATIC_ASSETS = [
   "./index.html",
   "./manifest.json",
   "./apple-touch-icon.png",
-  "./icon.svg",
-  "./IMG_2885.jpeg"
+  "./icon.svg"
 ];
 
 self.addEventListener("install",event=>{

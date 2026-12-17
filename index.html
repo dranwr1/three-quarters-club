@@ -1883,10 +1883,6 @@ const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
 
 const COURT_STORAGE_KEY = "threeQuartersCourt.v1";
 const BOOK_REVIEW_QUESTIONS_STORAGE_KEY = "threeQuartersBookReviewQuestions.v1";
-const FOUNDING_MEMBER_IDS = new Set([
-  "e0f5d259-2252-4703-b8bd-2e87ebff2422",
-  "8fd0afe9-c99b-4d57-8c0d-d91690e14e9b"
-]);
 let allBooks = [];
 let allMembers = [];
 let allPoints = [];
@@ -2121,7 +2117,7 @@ function esc(v){
 }
 
 function getMemberDisplayRole(member){
-  return member.role||(FOUNDING_MEMBER_IDS.has(member.id)?"عضو مؤسس":"عضو النادي");
+  return member.role||"عضو النادي";
 }
 
 function getClubAdminUserId(member){
@@ -3039,17 +3035,7 @@ function getSafeBookCoverUrl(value){
   }
 }
 
-function getSafeBookPdfUrl(value){
-  if(typeof value!=="string"||!value.trim())return null;
-  try{
-    const url=new URL(value.trim());
-    if(!["https:","http:"].includes(url.protocol)||url.username||url.password)return null;
-    url.protocol="https:";
-    return url.href;
-  }catch{
-    return null;
-  }
-}
+function getSafeBookPdfUrl(value){return getSafeBookCoverUrl(value);}
 
 function setupBookCoverEditor(form){
   const urlInput=form.querySelector('input[name="cover_url"]');
@@ -5200,7 +5186,7 @@ function renderMemberCards(){
     const progress=activeBooks.length
       ?Math.round((stats.progressRatio/activeBooks.length)*100)
       :null;
-    const isFounder=FOUNDING_MEMBER_IDS.has(member.id);
+    const isFounder=member.role==="عضو مؤسس";
     return `
       <article class="card member-card${isFounder?" is-founder":""}" role="button" tabindex="0"
         data-member-id="${esc(member.id)}" aria-haspopup="dialog" aria-label="عرض تفاصيل ${esc(member.name||"العضو")}">
@@ -5740,7 +5726,7 @@ function renderAdminMembers(){
       .filter(point=>String(point.member_id)===String(member.id))
       .reduce((sum,point)=>sum+(Number(point.points)||0),0);
     const role=getMemberDisplayRole(member);
-    const selectedRole=member.role||(FOUNDING_MEMBER_IDS.has(member.id)?"عضو مؤسس":"عضو");
+    const selectedRole=member.role||"عضو";
     const roleOptions=[...CLUB_ROLE_OPTIONS];
     if(!roleOptions.includes(selectedRole))roleOptions.push(selectedRole);
     const adminUserId=getClubAdminUserId(member);

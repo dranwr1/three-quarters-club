@@ -7103,7 +7103,7 @@ function showAgentActionPreview(action){
   const proposalBooks=isMultiAction
     ?pendingBookProposal.books
     :isAddition?[pendingBookProposal]:[];
-  const proposalBook=isMultiAction?proposalBooks[0].book:isAddition?proposalBooks[0]:pendingBookProposal.book;
+  const proposalBook=pendingBookProposal.type==="update_books"?proposalBooks[0].book:isAddition?proposalBooks[0]:pendingBookProposal.book;
   const details=$("agentActionDetails");
   const cover=$("agentActionCover");
   const coverUrl=getSafeBookCoverUrl(proposalBook.cover_url);

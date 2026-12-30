@@ -6,6 +6,16 @@ const corsHeaders = {
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
 
+import {
+  classificationPrompt,
+  type ExternalBook,
+  searchOpenLibrary,
+  type Source,
+  stripSummaryRequest,
+  summaryPreferences,
+  validateUrl,
+} from "./enrich.ts";
+
 type JsonRecord = Record<string, unknown>;
 type ModelResponse = { response: Response; body: string };
 type QuizPayload = {
@@ -103,13 +113,11 @@ async function askModel(prompt: string, jsonMode = false): Promise<string | null
     try {
       const requestDeadline = Date.now() + 21_000;
       const candidates = [
-        "gemini-2.5-flash-lite",
-        "gemini-2.0-flash-lite",
+        "gemini-3.5-flash-lite",
+        "gemini-3.1-flash-lite",
         "gemini-flash-lite-latest",
+        "gemini-3.8-flash",
         "gemini-flash-latest",
-        "gemini-pro-latest",
-        "gemini-2.5-flash",
-        "gemini-2.0-flash",
       ];
       const fetchWithTimeout = async (
         url: string,
@@ -647,14 +655,7 @@ function getHighQualityGoogleBookCover(value: unknown): string | null {
   }
 }
 
-type ExternalBookMetadata = {
-  title: string;
-  author: string | null;
-  pages: number | null;
-  category: string;
-  cover_url: string | null;
-  notes: string | null;
-};
+type ExternalBookMetadata = ExternalBook;
 
 function getGoogleBookTitleScore(requestedTitle: string, resultTitle: string): number {
   const requested = normalizeBookText(requestedTitle);
@@ -686,7 +687,9 @@ async function searchGoogleBooksOnce(
   requestedAuthor: string | null,
   requireCover: boolean,
 ): Promise<ExternalBookMetadata[]> {
-  const url = `https://www.googleapis.com/books/v1/volumes?q=${encodeURIComponent(bookQuery)}&maxResults=10`;
+  const apiKey = Deno.env.get("GOOGLE_BOOKS_API_KEY")?.trim();
+  const url = `https://www.googleapis.com/books/v1/volumes?q=${encodeURIComponent(bookQuery)}&maxResults=10` +
+    (apiKey ? `&key=${encodeURIComponent(apiKey)}` : "");
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), 8_000);
   try {
@@ -730,9 +733,29 @@ async function searchGoogleBooksOnce(
         : {};
       const coverUrl = getHighQualityGoogleBookCover(imageLinks.thumbnail);
       if (requireCover && !coverUrl) return [];
+      const access = ((item as JsonRecord).accessInfo || {}) as JsonRecord;
+      const pdf = (access.pdf || {}) as JsonRecord;
+      const downloadLink = access.publicDomain === true && typeof pdf.downloadLink === "string"
+        ? pdf.downloadLink.replace(/^http:/, "https:")
+        : null;
+      const identifiers = Array.isArray(info.industryIdentifiers)
+        ? info.industryIdentifiers as JsonRecord[]
+        : [];
+      const isbn = identifiers.find(id => id.type === "ISBN_13") ||
+        identifiers.find(id => id.type === "ISBN_10");
+      const year = typeof info.publishedDate === "string" ? Number(info.publishedDate.slice(0, 4)) : 0;
       return [{
         title,
         author,
+        publish_year: null,
+        edition: [typeof info.publisher === "string" ? info.publisher.slice(0, 120) : "", year || ""]
+          .filter(Boolean).join("، ") || null,
+        isbn: typeof isbn?.identifier === "string" ? isbn.identifier : null,
+        pdf_url: downloadLink,
+        pdf_status: downloadLink ? "download" as const
+          : access.viewability === "PARTIAL" || access.viewability === "ALL_PAGES"
+          ? "preview" as const : "unavailable" as const,
+        source_url: typeof info.infoLink === "string" ? info.infoLink.replace(/^http:/, "https:") : null,
         pages: pageCount,
         category: mapGoogleBookCategory(info.categories),
         cover_url: coverUrl,
@@ -804,6 +827,92 @@ function getBookAdditionMetadata(value: unknown): Partial<{
     }
   }
   return result;
+}
+
+async function loadCategories(admin: SupabaseClient): Promise<string[]> {
+  const { data, error } = await admin.from("categories").select("name").is("parent_id", null).order("created_at");
+  if (error) console.error("Category load failed:", error);
+  const names = (data || []).map(row => String(row.name));
+  for (const name of names) bookCategories.add(name);
+  return names.length ? names : [...bookCategories];
+}
+
+async function buildBookProposal(
+  title: string,
+  userData: ReturnType<typeof getBookAdditionMetadata>,
+  categories: string[],
+  question: string,
+) {
+  const author = userData.author || null;
+  const [google, openLibrary] = await Promise.all([
+    searchGoogleBooks(title, author),
+    searchOpenLibrary(cleanBookQuery(title), author, (foundTitle, foundAuthor) =>
+      getGoogleBookTitleScore(title, foundTitle) >= 65 &&
+      (!author || (!!foundAuthor && doesGoogleBookAuthorMatch(author, foundAuthor)))),
+  ]);
+  const found = google || openLibrary;
+  const agree = !!(google?.author && openLibrary?.author &&
+    normalizeBookText(google.title) === normalizeBookText(openLibrary.title) &&
+    doesGoogleBookAuthorMatch(google.author, openLibrary.author));
+  const sources: Source[] = [];
+  if (google?.source_url) sources.push({ field: "google_books", url: google.source_url });
+  if (openLibrary?.source_url && (!google || agree)) {
+    sources.push({ field: "open_library", url: openLibrary.source_url });
+  }
+  const other = agree ? openLibrary : null;
+
+  let cover: string | null = null;
+  for (const candidate of [found?.cover_url, other?.cover_url]) {
+    if (candidate && await validateUrl(candidate, "image")) {
+      cover = candidate;
+      break;
+    }
+  }
+  const pdfOk = !!found?.pdf_url && await validateUrl(found.pdf_url, "pdf");
+
+  const book = {
+    title: found?.title || title,
+    author: found?.author || null,
+    category: found?.category || "أخرى",
+    subcategory: null as string | null,
+    pages: found?.pages ?? other?.pages ?? null,
+    // Google only knows the edition year; the first publication year comes from Open Library.
+    publish_year: (agree || !google ? openLibrary?.publish_year : null) ?? null,
+    edition: found?.edition ?? null,
+    isbn: found?.isbn ?? null,
+    notes: found?.notes ?? null,
+    summary: null as string | null,
+    summary_lang: null as "ar" | "en" | null,
+    cover_url: cover,
+    pdf_url: pdfOk ? found!.pdf_url : null,
+    pdf_status: pdfOk ? "download" : found?.pdf_status === "preview" ? "preview" : "unavailable",
+    verification_status: agree ? "verified" : found ? "partial" : "unverified",
+    sources,
+    ...userData,
+  };
+
+  const pref = summaryPreferences(question);
+  try {
+    const generated = await askModel(classificationPrompt(book, categories, pref), true);
+    if (generated) {
+      const parsed = decodeModelJson(generated);
+      if (!userData.category && typeof parsed.category === "string" && categories.includes(parsed.category)) {
+        book.category = parsed.category;
+      }
+      if (typeof parsed.subcategory === "string" && parsed.subcategory.trim() &&
+          parsed.subcategory !== "null") {
+        book.subcategory = parsed.subcategory.trim().slice(0, 60);
+      }
+      if (book.notes && typeof parsed.summary === "string" && parsed.summary.trim() &&
+          parsed.summary !== "null") {
+        book.summary = parsed.summary.trim().slice(0, 2000);
+        book.summary_lang = pref.lang;
+      }
+    }
+  } catch (error) {
+    console.error("Book classification failed:", error);
+  }
+  return { book, found: !!found };
 }
 
 function fallbackQuiz(bookTitle: string, pagesRead: number, totalPages: number): string[] {
@@ -1340,8 +1449,9 @@ Deno.serve(async (req) => {
         });
       }
       if (isBookAdditionRequest(question)) {
+        const categories = await loadCategories(admin);
         const catalog = getBookCatalog(body.book_catalog);
-        const bookQuery = getExplicitBookQuery(cleanBookQuery(question), question);
+        const bookQuery = getExplicitBookQuery(cleanBookQuery(stripSummaryRequest(question)), question);
         if (!bookQuery) {
           return json({
             answer: "ما عنوان الكتاب الذي تريدون إضافته؟ اكتبوا العنوان بوضوح لأبحث عن بياناته قبل عرضه للمراجعة.",
@@ -1386,28 +1496,33 @@ Deno.serve(async (req) => {
             });
           }
         }
-        const foundBook = await searchGoogleBooks(bookQuery, additionMetadata.author || null);
-        const book = {
-          ...(foundBook || {}),
-          title: foundBook?.title || bookQuery,
-          ...additionMetadata,
-        };
-        const author = book.author || "غير محدد";
-        const uncertainFields = [
-          !foundBook || !foundBook.author ? "المؤلف (غير متحقق خارجيًا)" : "",
-          !additionMetadata.pages && (!foundBook || !foundBook.pages) ? "عدد الصفحات" : "",
-          !additionMetadata.category &&
-            (!foundBook || !foundBook.category || foundBook.category === "أخرى") ? "التصنيف" : "",
-          !additionMetadata.notes && (!foundBook || !foundBook.notes) ? "الوصف" : "",
-          !additionMetadata.cover_url && (!foundBook || !foundBook.cover_url) ? "الغلاف" : "",
+        const { book, found } = await buildBookProposal(bookQuery, additionMetadata, categories, question);
+        const missing = [
+          !book.author ? "المؤلف" : "",
+          !book.pages ? "عدد الصفحات" : "",
+          !book.publish_year ? "سنة النشر الأولى" : "",
+          !book.summary ? "النبذة" : "",
+          !book.cover_url ? "الغلاف" : "",
         ].filter(Boolean);
-        const pageCountNote = book.pages ? " عدد الصفحات مأخوذ من سجل طبعة وقد يختلف بين الطبعات." : "";
-        const lookupNote = uncertainFields.length
-          ? `\nبيانات تحتاج إلى مراجعة أو استكمال: ${uncertainFields.join("، ")}. لم أختلق قيمًا؛ يمكنك تعديلها من خيارات المساعد قبل التأكيد.`
-          : "";
+        const verification = book.verification_status === "verified"
+          ? "تطابق مصدرين."
+          : book.verification_status === "partial"
+          ? "من مصدر واحد؛ راجعها."
+          : "لم أجد الكتاب في الفهارس، فالبيانات غير متحققة.";
+        const pdfNote = book.pdf_status === "download"
+          ? "يوجد PDF متاح للتحميل."
+          : book.pdf_status === "preview"
+          ? "لا يوجد PDF للتحميل؛ توجد معاينة في Google Books."
+          : "لم أجد PDF قانونيًا. يمكنك البحث في مؤسسة هنداوي أو الشراء أو الاستعارة.";
         return json({
-          answer: `جهزت كتاب «${book.title}» للمراجعة${author === "غير محدد" ? "" : ` — ${author}`}.${pageCountNote}${lookupNote}`,
-          fallback: !foundBook,
+          answer: [
+            `جهزت كتاب «${book.title}»${book.author ? ` — ${book.author}` : ""} للمراجعة، ولم يُضف بعد.`,
+            `التحقق: ${verification}`,
+            pdfNote,
+            missing.length ? `لم أجد: ${missing.join("، ")}.` : "",
+            ...book.sources.map(source => `المصدر: ${source.url}`),
+          ].filter(Boolean).join("\n"),
+          fallback: !found,
           suggested_action: { type: "add_book", book },
         });
       }

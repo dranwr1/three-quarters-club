@@ -1259,6 +1259,7 @@ hl-figure:not(:defined){display:none}
   <summary>بيانات اختيارية للكتاب وغلافه</summary>
   <p class="small-note">مثال: «أضف كتاب العادات الذرية للدكتور جيمس كلير»؛ يُفصل العنوان عن المؤلف. تُستخدم البيانات الاختيارية للكتاب الوحيد أو لأول كتاب في القائمة، ويمكن إرفاق غلاف به؛ وتُملأ بيانات بقية الكتب من البحث إن توفرت. للبحث عن أغلفة المكتبة، اطلب كتابًا بالعنوان أو اطلب دفعة حتى 3 كتب؛ رفع الصورة أو إدخال رابطها مباشرة أسرع عند تعذر العثور عليها.</p>
   <div class="agent-book-metadata">
+    <button id="agentAddCategory" class="secondary hidden" type="button" onclick="addBookCategory()">➕ تصنيف جديد</button>
     <label>المؤلف
       <input class="agent-book-author" type="text" maxlength="160" placeholder="اسم المؤلف">
     </label>
@@ -2676,6 +2677,7 @@ async function loadBooks(){
     if(error)throw error;
 
     allBooks=data||[];
+    await loadCategories();
     bookProgressById=new Map();
     bookPagesReadByCurrentMember=new Map();
     renderBooks(allBooks);
@@ -3036,6 +3038,53 @@ function getSafeBookCoverUrl(value){
 }
 
 function getSafeBookPdfUrl(value){return getSafeBookCoverUrl(value);}
+let bookCategories=["رواية","طب","هندسة","فلسفة","تاريخ","علم نفس","علوم","تطوير ذات / تنمية بشرية","أخرى"];
+const PDF_STATUS_LABELS={download:"متاح للتحميل",preview:"معاينة فقط",unavailable:"غير متوفر حاليًا"};
+const VERIFICATION_LABELS={verified:"متحقق من مصدرين",partial:"متحقق جزئيًا",unverified:"غير متحقق"};
+// الحقول الإضافية التي يقترحها المساعد، بعد التحقق من شكلها.
+function pickBookExtras(book){
+  const text=(value,max)=>typeof value==="string"&&value.trim()?value.trim().slice(0,max):null;
+  const pdfUrl=book?.pdf_url?getSafeBookPdfUrl(book.pdf_url):null;
+  return {
+    subcategory:text(book?.subcategory,60),
+    summary:text(book?.summary,2000),
+    summary_lang:["ar","en"].includes(book?.summary_lang)?book.summary_lang:null,
+    publish_year:Number.isInteger(book?.publish_year)?book.publish_year:null,
+    edition:text(book?.edition,160),
+    isbn:text(book?.isbn,20),
+    pdf_url:pdfUrl,
+    pdf_status:Object.hasOwn(PDF_STATUS_LABELS,book?.pdf_status)?book.pdf_status:pdfUrl?"download":"unavailable",
+    verification_status:Object.hasOwn(VERIFICATION_LABELS,book?.verification_status)?book.verification_status:"unverified",
+    sources:Array.isArray(book?.sources)
+      ?book.sources.filter(source=>/^https:\/\//i.test(source?.url||"")).slice(0,5)
+      :[]
+  };
+}
+async function loadCategories(){
+  const {data,error}=await db.from("categories").select("name").is("parent_id",null).order("created_at");
+  if(error){console.error("Categories load failed:",error);return;}
+  if(data?.length)bookCategories=data.map(row=>row.name);
+  [$("category"),document.querySelector(".agent-book-category")].forEach(select=>{
+    if(!select)return;
+    const selected=select.value;
+    const placeholder=[...select.options].find(option=>option.getAttribute("value")==="");
+    select.replaceChildren(...(placeholder?[placeholder]:[]),...bookCategories.map(name=>new Option(name,name)));
+    if(selected)select.value=selected;
+  });
+  const addButton=$("agentAddCategory");
+  if(addButton)addButton.classList.toggle("hidden",getCurrentMember()?.role!=="عضو مؤسس");
+}
+async function addBookCategory(){
+  const name=(prompt("اسم التصنيف الجديد")||"").trim();
+  if(!name)return;
+  const {error}=await db.from("categories").insert({name,name_key:name});
+  if(error){
+    alert(error.code==="23505"?"هذا التصنيف موجود بالفعل.":`تعذر إضافة التصنيف: ${error.message}`);
+    return;
+  }
+  await loadCategories();
+  document.querySelector(".agent-book-category").value=name;
+}
 
 function setupBookCoverEditor(form){
   const urlInput=form.querySelector('input[name="cover_url"]');
@@ -3486,7 +3535,7 @@ async function showBookDetails(event){
 }
 
 async function openBookDetails(book){
-  const categories=["رواية","طب","هندسة","فلسفة","تاريخ","علم نفس","علوم","تطوير ذات / تنمية بشرية","أخرى"];
+  const categories=[...new Set([...bookCategories,book.category].filter(Boolean))];
   $("bookDetailsContent").innerHTML=`
     <button class="secondary book-details-close" type="button" aria-label="إغلاق تفاصيل الكتاب">×</button>
     <p class="pill">${esc(book.status||"على قائمة القراءة")}</p>
@@ -3604,6 +3653,13 @@ async function openBookDetails(book){
       </form>
     `:""}
     ${book.status==="قيد القراءة"?`<p><button class="secondary book-focus-start" type="button" data-focus-book-id="${esc(book.id)}">🎧 ابدأ جلسة تركيز لهذا الكتاب</button></p>`:""}
+    ${book.summary?`<div class="panel book-detail-about"><h3>النبذة</h3><p dir="auto">${esc(book.summary)}</p></div>`:""}
+    <p class="meta">${[
+      book.subcategory?`التصنيف الفرعي: ${esc(book.subcategory)}`:"",
+      book.publish_year?`أول نشر: ${esc(book.publish_year)}`:"",
+      `PDF: ${PDF_STATUS_LABELS[book.pdf_status]||PDF_STATUS_LABELS.unavailable}`,
+      `البيانات: ${VERIFICATION_LABELS[book.verification_status]||VERIFICATION_LABELS.unverified}`
+    ].filter(Boolean).join(" · ")}</p>
     ${book.notes?`<div class="panel book-detail-about"><h3>عن الكتاب</h3><p>${esc(book.notes)}</p></div>`:""}
     <section aria-labelledby="bookNotesHeading">
       <div class="head">
@@ -3679,6 +3735,9 @@ async function updateExistingBook(bookId,values){
   if(values.cover_url&&!coverUrl)throw new Error("رابط الغلاف يجب أن يكون رابط HTTP أو HTTPS صالحًا.");
   const pdfUrl=values.pdf_url?getSafeBookPdfUrl(values.pdf_url):null;
   if(values.pdf_url&&!pdfUrl)throw new Error("رابط ملف PDF يجب أن يكون رابط HTTP أو HTTPS صالحًا.");
+  // تغيير رابط PDF يغيّر وسمه، وحذف الرابط يلغي «متاح للتحميل» فقط.
+  const previous=allBooks.find(book=>String(book.id)===String(bookId));
+  const pdfStatus=pdfUrl?"download":previous?.pdf_status==="preview"?"preview":"unavailable";
   const {data,error}=await db.from("books").update({
     title,
     author:String(values.author||"").trim()||null,
@@ -3686,6 +3745,7 @@ async function updateExistingBook(bookId,values){
     pages,
     cover_url:coverUrl,
     pdf_url:pdfUrl,
+    pdf_status:pdfStatus,
     status:String(values.status||"على قائمة القراءة"),
     notes:String(values.notes||"").trim()||null,
   }).eq("id",bookId).select("id").maybeSingle();
@@ -6651,6 +6711,8 @@ async function insertBookForCurrentMember(values){
     notes:String(values.notes||"").trim()||null,
     added_by:member.id
   };
+  const extras=pickBookExtras({...values,pdf_url:pdfUrl});
+  Object.assign(book,extras);
   if(!book.title)throw new Error("اكتب اسم الكتاب.");
   if(pages!==null&&(!Number.isInteger(pages)||pages<1)){
     throw new Error("عدد الصفحات يجب أن يكون عددًا صحيحًا موجبًا.");
@@ -7014,14 +7076,15 @@ function showAgentActionPreview(action){
       return [{
         title:book.title.trim().slice(0,200),
         author:typeof book.author==="string"&&book.author.trim()?book.author.trim().slice(0,300):null,
-        category:["رواية","طب","هندسة","فلسفة","تاريخ","علم نفس","علوم","تطوير ذات / تنمية بشرية","أخرى"].includes(book.category)
+        category:bookCategories.includes(book.category)
           ?book.category
           :"أخرى",
         pages:Number.isInteger(book.pages)&&book.pages>0?book.pages:null,
         cover_url:typeof book.cover_url==="string"&&/^https:\/\//i.test(book.cover_url)
           ?book.cover_url
           :null,
-        notes:typeof book.notes==="string"?book.notes.trim().slice(0,4000):null
+        notes:typeof book.notes==="string"?book.notes.trim().slice(0,4000):null,
+        ...pickBookExtras(book)
       }];
     }):[];
     if(!books.length){
@@ -7039,14 +7102,15 @@ function showAgentActionPreview(action){
       type:"add_book",
       title:book.title.trim(),
       author:typeof book.author==="string"&&book.author.trim()?book.author.trim():null,
-      category:["رواية","طب","هندسة","فلسفة","تاريخ","علم نفس","علوم","تطوير ذات / تنمية بشرية","أخرى"].includes(book.category)
+      category:bookCategories.includes(book.category)
         ?book.category
         :"أخرى",
       pages:Number.isInteger(book.pages)&&book.pages>0?book.pages:null,
       cover_url:typeof book.cover_url==="string"&&/^https:\/\//i.test(book.cover_url)
         ?book.cover_url
         :null,
-      notes:typeof book.notes==="string"?book.notes.trim().slice(0,4000):null
+      notes:typeof book.notes==="string"?book.notes.trim().slice(0,4000):null,
+      ...pickBookExtras(book)
     };
   }else if(action?.type==="update_books"){
     const books=Array.isArray(action.books)?action.books.flatMap(item=>{
@@ -7077,7 +7141,7 @@ function showAgentActionPreview(action){
     const safeChanges={};
     if(typeof changes.title==="string"&&changes.title.trim())safeChanges.title=changes.title.trim();
     if(typeof changes.author==="string"||changes.author===null)safeChanges.author=changes.author;
-    if(typeof changes.category==="string"&&["رواية","طب","هندسة","فلسفة","تاريخ","علم نفس","علوم","تطوير ذات / تنمية بشرية","أخرى"].includes(changes.category))safeChanges.category=changes.category;
+    if(typeof changes.category==="string"&&bookCategories.includes(changes.category))safeChanges.category=changes.category;
     if(typeof changes.status==="string"&&["على قائمة القراءة","قيد القراءة","تمت قراءته"].includes(changes.status))safeChanges.status=changes.status;
     if(Number.isInteger(changes.pages)&&changes.pages>0)safeChanges.pages=changes.pages;
     if(changes.pages===null)safeChanges.pages=null;
@@ -7111,8 +7175,18 @@ function showAgentActionPreview(action){
   cover.removeAttribute("src");
   if(coverUrl){
     cover.alt=`غلاف كتاب ${proposalBook.title}`;
+    cover.onload=()=>{
+      // صورة أصغر من هذا غالبًا بديل فارغ أو مصغّرة رديئة.
+      if(cover.naturalWidth<100&&isAddition){
+        cover.hidden=true;
+        if(proposalBook.cover_url===coverUrl)proposalBook.cover_url=null;
+      }
+    };
     cover.src=coverUrl;
-    cover.onerror=()=>{cover.hidden=true;};
+    cover.onerror=()=>{
+      cover.hidden=true;
+      if(isAddition)proposalBook.cover_url=null;
+    };
   }else{
     cover.alt="";
     cover.onerror=null;
@@ -7129,7 +7203,12 @@ function showAgentActionPreview(action){
       [`الكتاب ${index+1} — المؤلف`,book.author||"غير محدد"],
       [`الكتاب ${index+1} — التصنيف`,book.category],
       [`الكتاب ${index+1} — عدد الصفحات`,book.pages??"غير محدد"],
+      ...(book.subcategory?[[`الكتاب ${index+1} — التصنيف الفرعي (مقترح)`,book.subcategory]]:[]),
+      ...(book.publish_year?[[`الكتاب ${index+1} — سنة النشر الأولى`,book.publish_year]]:[]),
+      ...(book.summary?[[`الكتاب ${index+1} — النبذة`,book.summary]]:[]),
       ...(book.notes?[[`الكتاب ${index+1} — الوصف`,book.notes.slice(0,500)]]:[]),
+      [`الكتاب ${index+1} — PDF`,PDF_STATUS_LABELS[book.pdf_status]||PDF_STATUS_LABELS.unavailable],
+      [`الكتاب ${index+1} — التحقق`,VERIFICATION_LABELS[book.verification_status]||VERIFICATION_LABELS.unverified],
       ...(book.cover_url?[[`الكتاب ${index+1} — رابط الغلاف`,book.cover_url]]:[])
     ])
     :actionType==="delete_book"
@@ -7437,13 +7516,13 @@ function sanitizeAssistantBook(book,metadata={}){
     typeof book?.title==="string"?book.title:metadata.title,
     metadata
   );
-  const categories=["رواية","طب","هندسة","فلسفة","تاريخ","علم نفس","علوم","تطوير ذات / تنمية بشرية","أخرى"];
+  const categories=bookCategories;
   if(!metadata.author&&typeof book?.author==="string")proposal.author=book.author.trim().slice(0,160)||null;
   if(!metadata.category&&categories.includes(book?.category))proposal.category=book.category;
   if(!metadata.pages&&Number.isInteger(book?.pages)&&book.pages>0&&book.pages<=100000)proposal.pages=book.pages;
   if(!metadata.cover_url&&typeof book?.cover_url==="string")proposal.cover_url=getSafeBookCoverUrl(book.cover_url);
   if(!metadata.notes&&typeof book?.notes==="string")proposal.notes=book.notes.trim().slice(0,4000)||null;
-  return proposal;
+  return {...proposal,...pickBookExtras(book)};
 }
 function isAssistantLibraryDataQuestion(question){
   const mentionsLibrary=/(?:مكتبه|مكتبة|كتب|كتاب|قراءة|صفحات|library|books?|reading|pages?)/iu.test(question);
@@ -7929,7 +8008,8 @@ $('confirmAgentAction').addEventListener('click',async()=>{
             pages:book.pages,
             cover_url:book.cover_url,
             status:"على قائمة القراءة",
-            notes:book.notes
+            notes:book.notes,
+            ...pickBookExtras(book)
           });
           outcomes.push(`✓ ${book.title}: تمت الإضافة.`);
           executed=true;
@@ -7976,7 +8056,8 @@ $('confirmAgentAction').addEventListener('click',async()=>{
         pages:proposal.pages,
         cover_url:proposal.cover_url,
         status:"على قائمة القراءة",
-        notes:proposal.notes
+        notes:proposal.notes,
+        ...pickBookExtras(proposal)
       });
     }else if(proposal.type==="update_book"){
       await updateExistingBook(proposal.book_id,proposal.book);

@@ -15,9 +15,9 @@ import {
   summaryPreferences,
   validateUrl,
 } from "./enrich.ts";
+import { askModel, getAuthenticatedUser, googleBooksUrl, RequestError } from "./model.ts";
 
 type JsonRecord = Record<string, unknown>;
-type ModelResponse = { response: Response; body: string };
 type QuizPayload = {
   user_id: string;
   member_id: string;
@@ -27,15 +27,6 @@ type QuizPayload = {
   questions: string[];
   expires_at: number;
 };
-
-class RequestError extends Error {
-  status: number;
-
-  constructor(message: string, status = 400) {
-    super(message);
-    this.status = status;
-  }
-}
 
 function json(data: unknown, status = 200) {
   return new Response(JSON.stringify(data), {
@@ -53,33 +44,6 @@ function getServiceClient(): SupabaseClient {
   return createClient(url, serviceKey, {
     auth: { autoRefreshToken: false, persistSession: false },
   });
-}
-
-async function getAuthenticatedUser(req: Request) {
-  const authorization = req.headers.get("Authorization");
-  const token = authorization?.match(/^Bearer\s+(.+)$/i)?.[1];
-  const url = Deno.env.get("SUPABASE_URL");
-  const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
-  if (!token || !url || !anonKey) {
-    throw new RequestError("سجّل الدخول بحساب عضو في النادي أولًا.", 401);
-  }
-
-  const client = createClient(url, anonKey, {
-    global: { headers: { Authorization: `Bearer ${token}` } },
-    auth: { autoRefreshToken: false, persistSession: false },
-  });
-  let result: Awaited<ReturnType<typeof client.auth.getUser>>;
-  try {
-    result = await client.auth.getUser(token);
-  } catch (error) {
-    console.error("Authentication verification request failed:", error);
-    throw new RequestError("تعذر التحقق من جلسة الدخول؛ حاول مرة أخرى.", 503);
-  }
-  const { data, error } = result;
-  if (error || !data.user) {
-    throw new RequestError("جلسة الدخول غير صالحة؛ سجّل الدخول مجددًا.", 401);
-  }
-  return data.user;
 }
 
 function parseBody(value: unknown): JsonRecord {
@@ -105,158 +69,6 @@ function decodeModelJson(text: string): JsonRecord {
     throw new Error("The model returned invalid JSON.");
   }
   return parsed as JsonRecord;
-}
-
-async function askModel(prompt: string, jsonMode = false): Promise<string | null> {
-  const geminiKey = Deno.env.get("GEMINI_API_KEY")?.trim();
-  if (geminiKey) {
-    try {
-      const requestDeadline = Date.now() + 21_000;
-      const candidates = [
-        "gemini-3.5-flash-lite",
-        "gemini-3.1-flash-lite",
-        "gemini-flash-lite-latest",
-        "gemini-3.8-flash",
-        "gemini-flash-latest",
-      ];
-      const fetchWithTimeout = async (
-        url: string,
-        init: RequestInit,
-        label: string,
-      ): Promise<{ response: Response; body: string } | undefined> => {
-        const remainingMs = requestDeadline - Date.now();
-        if (remainingMs <= 0) return undefined;
-        const controller = new AbortController();
-        const timeoutMs = Math.min(10_000, remainingMs);
-        const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
-        try {
-          const response = await fetch(url, { ...init, signal: controller.signal });
-          return { response, body: await response.text() };
-        } catch (error) {
-          if (controller.signal.aborted) {
-            console.error(`Gemini request timed out after ${timeoutMs}ms: ${label}`);
-            return undefined;
-          }
-          throw error;
-        } finally {
-          clearTimeout(timeoutId);
-        }
-      };
-      const requestModelWithTimeout = (model: string) => fetchWithTimeout(
-        `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "x-goog-api-key": geminiKey,
-          },
-          body: JSON.stringify({
-            contents: [{ role: "user", parts: [{ text: prompt }] }],
-            generationConfig: {
-              temperature: 0.7,
-              ...(jsonMode ? { responseMimeType: "application/json" } : {}),
-            },
-          }),
-        },
-        `model ${model}`,
-      );
-
-      let response: ModelResponse | undefined;
-      let modelName: string | undefined;
-      const attemptedModels = new Set<string>();
-      for (const model of candidates) {
-        if (Date.now() >= requestDeadline) break;
-        attemptedModels.add(model);
-        response = await requestModelWithTimeout(model);
-        if (response?.response.ok) {
-          modelName = model;
-          break;
-        }
-
-        if (!response) continue;
-        console.error(
-          `Gemini request failed for model ${model} (HTTP ${response.response.status}): ${response.body}`,
-        );
-        response = undefined;
-      }
-
-      if (!response && requestDeadline - Date.now() > 2_000) {
-        const modelsResponse = await fetchWithTimeout(
-          "https://generativelanguage.googleapis.com/v1beta/models",
-          { headers: { "x-goog-api-key": geminiKey } },
-          "model discovery",
-        );
-        if (!modelsResponse) {
-          throw new RequestError("انتهت مهلة البحث عن نموذج متاح لخدمة Gemini.", 502);
-        }
-        if (!modelsResponse.response.ok) {
-          console.error(
-            `Gemini model discovery failed (HTTP ${modelsResponse.response.status}): ${modelsResponse.body}`,
-          );
-          throw new RequestError("تعذر العثور على نموذج متاح لخدمة Gemini.", 502);
-        }
-
-        const modelList: unknown = JSON.parse(modelsResponse.body);
-        const listedModels = modelList && typeof modelList === "object" &&
-            "models" in modelList && Array.isArray(modelList.models)
-          ? modelList.models
-          : [];
-        const availableModels = listedModels.flatMap((item) => {
-          if (!item || typeof item !== "object" || !("name" in item) ||
-              typeof item.name !== "string" || !("supportedGenerationMethods" in item) ||
-              !Array.isArray(item.supportedGenerationMethods) ||
-              !item.supportedGenerationMethods.includes("generateContent")) {
-            return [];
-          }
-          const name = item.name.replace(/^models\//, "");
-          return !name || !/^gemini-/i.test(name) || attemptedModels.has(name)
-            ? []
-            : [{ name, flash: /flash/i.test(name) }];
-        }).sort((a, b) => Number(b.flash) - Number(a.flash));
-        if (!availableModels.length) {
-          console.error("Gemini model discovery returned no unused models supporting generateContent.");
-          throw new RequestError("لم يُعثر على نموذج Gemini متاح لتوليد المحتوى.", 502);
-        }
-
-        for (const model of availableModels.slice(0, 3)) {
-          if (Date.now() >= requestDeadline) break;
-          attemptedModels.add(model.name);
-          response = await requestModelWithTimeout(model.name);
-          if (response?.response.ok) {
-            modelName = model.name;
-            break;
-          }
-
-          if (!response) continue;
-          console.error(
-            `Gemini request failed for discovered model ${model.name} ` +
-              `(HTTP ${response.response.status}): ${response.body}`,
-          );
-          response = undefined;
-        }
-      }
-
-      if (!response || !modelName) {
-        throw new RequestError("تعذر إكمال طلب Gemini باستخدام النماذج المتاحة؛ حاول لاحقًا.", 502);
-      }
-
-      console.log("Using model:", modelName);
-      const result = JSON.parse(response.body);
-      const text = result?.candidates?.[0]?.content?.parts
-        ?.map((part: { text?: string }) => part.text || "")
-        .join("")
-        .trim();
-      if (text) return text;
-      console.error("Gemini returned no text.");
-      throw new RequestError("لم تُرجع خدمة الذكاء الاصطناعي إجابة صالحة؛ حاول مرة أخرى.", 502);
-    } catch (error) {
-      if (error instanceof RequestError) throw error;
-      console.error("Gemini request failed:", error);
-      throw new RequestError("تعذر الاتصال بخدمة الذكاء الاصطناعي؛ حاول مرة أخرى لاحقًا.", 502);
-    }
-  }
-
-  return null;
 }
 
 function fallbackChat(question: string): string {
@@ -687,9 +499,7 @@ async function searchGoogleBooksOnce(
   requestedAuthor: string | null,
   requireCover: boolean,
 ): Promise<ExternalBookMetadata[]> {
-  const apiKey = Deno.env.get("GOOGLE_BOOKS_API_KEY")?.trim();
-  const url = `https://www.googleapis.com/books/v1/volumes?q=${encodeURIComponent(bookQuery)}&maxResults=10` +
-    (apiKey ? `&key=${encodeURIComponent(apiKey)}` : "");
+  const url = googleBooksUrl(bookQuery);
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), 8_000);
   try {
